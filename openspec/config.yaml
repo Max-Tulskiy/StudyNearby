@@ -1,0 +1,53 @@
+schema: spec-driven
+
+context: |
+  Product: "Поступай рядом" (working title), a web service that helps Russian school
+  students (grades 8-11) choose a university or college, prioritising institutions in
+  or near their own region, and shows their estimated chance of admission.
+  Source requirements: docs/requirements-brief.md. First technical sketch (partly
+  outdated, Kaluga-only): docs/tech-overview-v1.md.
+
+  Users: students (mobile-first, main audience), teachers and school psychologists,
+  parents.
+
+  Hard constraints (apply to every change):
+  - No personal data is stored on the server. The student profile lives only in the
+    browser (localStorage). The server may receive profile values in a request but must
+    not persist them.
+  - Only anonymous, minimal event logging (see analytics-logging). Never log IP address,
+    coordinates, exact exam scores or the full user-agent string.
+  - Coverage is all of Russia. Detailed data is collected automatically; every factual
+    record carries a source URL, a retrieval date and a verification status
+    (auto / reviewed).
+  - The user interface is in Russian. Specs, code identifiers, commits and docs are in
+    English.
+  - Never scrape an aggregator that forbids it (e.g. postupi.online returns 403 to bots):
+    ask for access or use official sources.
+  - All CI/CD runs in GitHub Actions. Security checks (SAST, SCA, DAST, secret
+    detection, container scanning) are mandatory merge gates; see devsecops-pipeline.
+    Workflows use minimal token permissions and actions pinned by commit hash.
+  - Admission chance is an estimate, never a guarantee, and is always shown with a
+    disclaimer.
+
+  Stack (decisions live in design.md files, not in specs): React + TypeScript + Vite,
+  Tailwind CSS + shadcn/ui, TanStack Query, PWA; FastAPI + Pydantic + SQLAlchemy 2 +
+  Alembic; PostgreSQL 16 + PostGIS + pg_trgm; Python ingestion worker (httpx,
+  Playwright, pdfplumber, Anthropic SDK); APScheduler; Docker Compose.
+
+  Glossary: KCP (КЦП) = control figures of admission, i.e. number of budget places;
+  passing score (проходной балл) = lowest score among applicants admitted to a budget
+  place; ИД = individual achievements (extra points); SPO (СПО) = secondary vocational
+  education (colleges, technikums); EGE (ЕГЭ) = unified state exam; data tiers T1 =
+  official registers, T2 = HSE admission-quality monitoring, T3 = aggregators,
+  T4 = institution websites; proximity tier 0-3 = how close an institution's region is
+  to the user's region.
+
+rules:
+  proposal:
+    - State what is out of scope.
+  specs:
+    - Write requirements in English using SHALL; keep UI strings that users see in Russian inside quotes.
+    - Cover negative and edge cases (no data, fewer than two years of history, score below a minimum, SPO programs without exams).
+  tasks:
+    - Every task states how it is verified (test, command or observable behaviour).
+    - Tests and docs land in the same group as the work they cover.
