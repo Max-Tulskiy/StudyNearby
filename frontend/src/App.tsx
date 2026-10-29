@@ -1,49 +1,68 @@
-import { Route, Routes } from 'react-router-dom'
-import { AppShell } from './layout/AppShell'
+import { lazy, Suspense } from 'react'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Flow, Shell } from './layout/Shell'
+import { Articles, ArticlePage } from './pages/Articles'
+import { CityPage } from './pages/City'
+import { Compare } from './pages/Compare'
 import { Home } from './pages/Home'
-import { Placeholder } from './pages/Placeholder'
-import { Profile } from './pages/Profile'
+import { InstitutionPage } from './pages/Institution'
+import { More } from './pages/More'
+import { OpenDays } from './pages/OpenDays'
+import { Privacy } from './pages/Privacy'
+import { ProgramPage } from './pages/Program'
+import { Results } from './pages/Results'
+import { Search } from './pages/Search'
+import { TestPage } from './pages/Test'
+import { Wizard } from './pages/Wizard'
+import { useProfile } from './state/profile'
+import { LoadingList } from './ui/States'
+
+// The map pulls in Leaflet, so it loads only when opened.
+const MapPage = lazy(() => import('./pages/MapPage'))
+
+/** Подбор tab: the start screen until the questionnaire is answered, then the results. */
+function Start() {
+  const profile = useProfile()
+  return profile.answered ? <Results /> : <Home />
+}
+
+/** Every navigation starts at the top, as on a new page. */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    // The path is the trigger, not a value read inside the effect.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+  }, [pathname])
+  return null
+}
 
 export default function App() {
   return (
+    <>
+    <ScrollToTop />
     <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<Home />} />
-        <Route
-          path="match"
-          element={
-            <Placeholder
-              title="Подбор"
-              description="Здесь появится подборка программ по твоим предметам и баллам."
-            />
-          }
-        />
-        <Route
-          path="catalog"
-          element={
-            <Placeholder
-              title="Каталог"
-              description="Здесь появится список вузов и колледжей с поиском и фильтрами."
-            />
-          }
-        />
-        <Route
-          path="map"
-          element={
-            <Placeholder title="Карта" description="Здесь появится карта учебных заведений." />
-          }
-        />
-        <Route
-          path="compare"
-          element={
-            <Placeholder
-              title="Сравнение"
-              description="Здесь можно будет сравнить несколько вариантов рядом."
-            />
-          }
-        />
-        <Route path="profile" element={<Profile />} />
+      <Route element={<Shell />}>
+        <Route index element={<Start />} />
+        <Route path="search" element={<Search />} />
+        <Route path="map" element={<Suspense fallback={<main className="page"><LoadingList /></main>}><MapPage /></Suspense>} />
+        <Route path="compare" element={<Compare />} />
+        <Route path="more" element={<More />} />
+        <Route path="program/:id" element={<ProgramPage />} />
+        <Route path="institution/:id" element={<InstitutionPage />} />
+        <Route path="articles" element={<Articles />} />
+        <Route path="articles/:slug" element={<ArticlePage />} />
+        <Route path="open-days" element={<OpenDays />} />
+        <Route path="privacy" element={<Privacy />} />
       </Route>
+      <Route element={<Flow />}>
+        <Route path="city" element={<CityPage />} />
+        <Route path="wizard" element={<Wizard />} />
+        <Route path="test" element={<TestPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
