@@ -4,3 +4,11 @@ node_modules/
 .venv/
 __pycache__/
 *.pyc
+dist/
+playwright-report/
+test-results/
+.lighthouseci/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+*.egg-info/
