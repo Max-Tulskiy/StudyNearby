@@ -31,3 +31,15 @@ Greenfield repository. See proposal.md for motivation. Stack and conventions are
 - [Lighthouse numbers vary between machines] → budget has headroom (target 2.0 s locally) and CI uses fixed throttling settings.
 - [PWA caching can serve stale code] → versioned service worker with update prompt.
 - [Too much scaffolding for a small project] → only the pieces named above; no component library beyond shadcn/ui.
+
+## Implementation notes
+
+Deviations from the decisions above, found while implementing:
+
+- **Lint:** oxlint (the Vite scaffold default, with its `jsx-a11y` rules) instead of ESLint.
+- **UI kit:** Tailwind CSS only for now; shadcn/ui is added when the first feature needs a dialog, sheet or similar primitive. Animations use the `motion` package.
+- **PWA update:** `registerType: autoUpdate` (the new service worker takes over silently); an update prompt can be added later without a spec change. Lighthouse 12 removed its PWA category, so installability is checked by a Playwright test of the manifest and the offline shell instead.
+- **Python dependencies:** managed with `uv`, lock files `uv.lock` committed; the projects are not installable packages (`package = false`) and run from their directory.
+- **Database image:** built from `postgres:16` plus the PGDG PostGIS package (`db/Dockerfile`), because `postgis/postgis` has no arm64 build.
+- **`make check`** covers lint, types, unit tests and the front-end build; browser tests are `make e2e` and Lighthouse is `npm run lighthouse`. All three run in CI.
+
