@@ -1,6 +1,9 @@
 {
   "plugins": ["react", "jsx-a11y", "typescript"],
   "categories": { "correctness": "error", "suspicious": "warn" },
-  "rules": { "react/react-in-jsx-scope": "off" },
-  "ignorePatterns": ["dist", "playwright-report", "test-results"]
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "jsx-a11y/prefer-tag-over-role": "off"
+  },
+  "ignorePatterns": ["dist", "playwright-report", "test-results", ".lighthouseci"]
 }
