@@ -12,3 +12,4 @@ test-results/
 .mypy_cache/
 .pytest_cache/
 *.egg-info/
+.cache/
