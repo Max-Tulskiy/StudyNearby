@@ -2,7 +2,7 @@
 # `uv` must be on PATH, or pass UV=/path/to/uv.
 UV ?= uv
 
-.PHONY: install check check-backend check-ingestion check-frontend e2e up down
+.PHONY: install check check-backend check-ingestion check-frontend e2e up down load-geography
 
 # Install dependencies of all three parts from their lock files.
 install:
@@ -30,3 +30,8 @@ up:
 
 down:
 	docker compose down
+
+# Apply migrations and fill the reference tables (needs the stack from `make up`).
+load-geography:
+	docker compose exec api alembic upgrade head
+	docker compose exec api python -m app.geography.loader
