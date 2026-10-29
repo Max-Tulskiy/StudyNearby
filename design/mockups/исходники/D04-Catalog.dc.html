@@ -1,0 +1,41 @@
+<!-- title=Каталог, десктоп; w=1280; h=1640 -->
+<div class="dk">
+  @side(catalog)
+  <main class="dmain col g20">
+    <h1 class="t1">Каталог</h1>
+    <div class="rw g12">
+      <label class="inp f1" for="ds1" style="cursor: text">@ic(search,mu)<input id="ds1" placeholder="Вуз, колледж или профессия" style="border: 0; outline: 0; background: none; font: inherit; color: inherit; flex: 1; min-width: 0"></label>
+      <div class="seg" role="radiogroup" aria-label="Область поиска" style="width: 470px"><button role="radio" aria-checked="false">Только мой регион</button><button class="on" role="radio" aria-checked="true">Мой регион и соседние</button><button role="radio" aria-checked="false">Вся Россия</button></div>
+    </div>
+    <div class="rw g24" style="align-items: flex-start">
+      <aside class="card col g16" aria-label="Фильтры" style="width: 260px; flex: none; padding: 18px">
+        <div class="rw sb"><h2 class="t3">Фильтры</h2><button class="btn btn-g btn-sm" style="padding: 0 4px">Сбросить</button></div>
+        <fieldset class="col g8" style="border: 0; padding: 0; margin: 0"><legend class="lbl" style="margin-bottom: 8px">Тип</legend>
+          <button class="opt on" role="checkbox" aria-checked="true" style="min-height: 44px; padding: 8px 11px"><span class="cbx" style="width: 20px; height: 20px">@ic(check,i16)</span>Вуз</button>
+          <button class="opt" role="checkbox" aria-checked="false" style="min-height: 44px; padding: 9px 12px"><span class="cbx" style="width: 20px; height: 20px"></span>Филиал</button>
+          <button class="opt" role="checkbox" aria-checked="false" style="min-height: 44px; padding: 9px 12px"><span class="cbx" style="width: 20px; height: 20px"></span>Колледж</button>
+        </fieldset>
+        <div class="fld"><label class="lbl" for="dreg">Регион</label><div class="inp" id="dreg" style="height: 44px"><span class="f1 sm">Калужская и соседние</span>@ic(down,mu)</div></div>
+        <div class="fld"><span class="lbl">Направление</span><div class="rw g6 wrap"><button class="chip on" aria-pressed="true">@ic(check,i16)IT</button><button class="chip">Инженерия</button><button class="chip">Ещё 10</button></div></div>
+        <div class="fld"><span class="lbl">Предметы ЕГЭ</span><button class="chip" style="align-self: flex-start">Как в моих данных</button></div>
+        <div class="fld"><span class="lbl">Поступление после</span><div class="seg"><button>9 кл.</button><button class="on" aria-pressed="true">11 кл.</button></div></div>
+        <div class="col">
+          <div class="swrow"><span class="sm f1" id="df1">Есть бюджет</span><button class="sw on" role="switch" aria-checked="true" aria-labelledby="df1"></button></div>
+          <div class="swrow"><span class="sm f1" id="df2">Есть общежитие</span><button class="sw" role="switch" aria-checked="false" aria-labelledby="df2"></button></div>
+        </div>
+      </aside>
+      <div class="col g12 f1">
+        <p class="sm mu num">38 заведений · вузы с бюджетом, IT</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          @icard(kgu)
+          @icard(bmstu)
+          @icard(iate)
+          @icard(tsu)
+          <div class="card col g12" aria-hidden="true"><div class="rw g12"><div class="sk" style="width: 40px; height: 40px; border-radius: 12px"></div><div class="col g8 f1"><div class="sk" style="height: 16px; width: 85%"></div><div class="sk" style="height: 11px; width: 40%"></div></div></div><div class="rw g6"><div class="sk" style="height: 26px; width: 120px"></div><div class="sk" style="height: 26px; width: 80px"></div></div></div>
+          <div class="card col g12" aria-hidden="true"><div class="rw g12"><div class="sk" style="width: 40px; height: 40px; border-radius: 12px"></div><div class="col g8 f1"><div class="sk" style="height: 16px; width: 70%"></div><div class="sk" style="height: 11px; width: 45%"></div></div></div><div class="rw g6"><div class="sk" style="height: 26px; width: 100px"></div><div class="sk" style="height: 26px; width: 90px"></div></div></div>
+        </div>
+        <p class="xs mu" style="text-align: center">Подгружаем ещё…</p>
+      </div>
+    </div>
+  </main>
+</div>

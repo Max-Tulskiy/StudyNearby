@@ -1,0 +1,41 @@
+<!-- title=Карта, десктоп; w=1280; h=1640 -->
+<div class="dk">
+  @side(map)
+  <div class="col" style="width: 360px; flex: none; border-right: 1px solid var(--bd); background: var(--bg)">
+    <div class="col g12" style="padding: 24px 20px 12px">
+      <h1 class="t2">Карта</h1>
+      <div class="seg" role="group" aria-label="Вид"><button class="on" aria-pressed="true">@ic(map)Карта</button><button>@ic(list)Список</button></div>
+      <p class="sm mu">23 заведения в Калужской области</p>
+    </div>
+    <div class="col g8" style="padding: 0 20px 20px; overflow-y: auto; flex: 1; min-height: 0">
+      @icard(bmstu)
+      @icard(kgu)
+      @icard(ktep)
+      <a class="card2 rw g8" href="#" style="text-decoration: none; color: inherit">@ic(info,mu)<span class="sm f1"><b>3 без точки на карте</b> — нет точного адреса</span>@ic(right,mu)</a>
+    </div>
+  </div>
+  <div class="map f1" style="min-width: 0">
+    @mapbase
+    <button class="pin pin-k" style="left: 90px; top: 210px" aria-label="Кластер: 3 заведения">3</button>
+    <button class="pin pin-k" style="left: 430px; top: 190px" aria-label="Кластер: 4 заведения">4</button>
+    <button class="pin pin-u" style="left: 250px; top: 330px" aria-label="Вуз: КГУ им. Циолковского">@ic(cap,i16)</button>
+    <button class="pin pin-u pin-sel" style="left: 360px; top: 400px" aria-label="Филиал: КФ МГТУ им. Баумана, выбран" aria-pressed="true">@ic(cap,i16)</button>
+    <button class="pin pin-c" style="left: 180px; top: 460px" aria-label="Колледж: КТЭП">@ic(building,i16)</button>
+    <button class="pin pin-c" style="left: 500px; top: 500px" aria-label="Колледж: медицинский">@ic(building,i16)</button>
+    <section class="card col g12" aria-label="Сводка заведения" style="position: absolute; left: 330px; top: 460px; width: 300px; box-shadow: 0 12px 32px rgba(0,0,0,.18)">
+      <div class="rw g12" style="align-items: flex-start"><span class="oic">@ic(layers)</span><div class="col g4 f1"><p class="t3" style="font-size: 15.5px">Калужский филиал МГТУ им. Н. Э. Баумана</p><p class="xs mu">Филиал вуза · Калуга</p></div><button class="ib" aria-label="Закрыть сводку" style="margin: -8px -8px 0 0">@ic(x)</button></div>
+      <div class="rw g6 wrap"><span class="tag num">18 программ</span><span class="tag">@ic(bed)общежитие</span></div>
+      <a class="btn btn-p btn-sm" href="M09-Institution.dc.html">Подробнее</a>
+    </section>
+    <div class="col g8" style="position: absolute; right: 16px; top: 16px">
+      <button class="ib" aria-label="Приблизить" style="background: var(--sf); border: 1px solid var(--bd)">@ic(plus)</button>
+      <button class="ib" aria-label="Отдалить" style="background: var(--sf); border: 1px solid var(--bd)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button class="ib" aria-label="Показать мой город" style="background: var(--sf); border: 1px solid var(--bd)">@ic(locate)</button>
+    </div>
+    <div class="card rw g16 xs" style="position: absolute; left: 16px; bottom: 16px; padding: 10px 14px; border-radius: 16px">
+      <span class="rw g6"><span style="width: 20px; height: 20px; border-radius: 50%; background: var(--ac); display: inline-block"></span>Вуз или филиал</span>
+      <span class="rw g6"><span style="width: 20px; height: 20px; border-radius: 6px; background: var(--tx); display: inline-block"></span>Колледж</span>
+      <span class="rw g6"><span style="min-width: 26px; height: 20px; border-radius: 10px; border: 2px solid var(--ac); display: inline-flex; align-items: center; justify-content: center; font-weight: 750; font-size: 11px">5</span>Несколько рядом</span>
+    </div>
+  </div>
+</div>

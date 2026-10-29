@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Дизайн-система «Поступай рядом»</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pr.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; display: flex; gap: 40px; align-items: stretch">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="{{t.cls}}" style="width: 700px; flex: none; background: var(--bg); color: var(--tx); border: 1px solid var(--bd); border-radius: 24px; padding: 32px; display: flex; flex-direction: column; gap: 32px">
+
+  <header class="col g6">
+    <p class="ov">Поступай рядом · дизайн-система</p>
+    <h1 class="t1">{{t.name}}</h1>
+    <p class="sm mu">system-ui · линейные иконки 2 px · скругления 16–20 px · один акцент · касаемые элементы от 44 px</p>
+  </header>
+
+  <section class="col g12">
+    <h2 class="t3">Цвета</h2>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{t.colors}}" as="c" hint-placeholder-count="10">
+        <div class="col g6">
+          <div style="height: 56px; border-radius: 14px; border: 1px solid var(--bd); background: {{c.v}}"></div>
+          <p class="xs" style="font-weight: 650">{{c.n}}</p>
+          <p class="xs mu num">{{c.v}}</p>
+        </div>
+      </sc-for>
+    </div>
+    <p class="xs mu">Шанс поступления — дополнительные пары «текст / фон», контраст указан для текста на своём фоне:</p>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{t.chance}}" as="c" hint-placeholder-count="3">
+        <div class="col g4" style="border-radius: 14px; padding: 12px; background: {{c.bg}}; color: {{c.fg}}">
+          <b class="sm">{{c.n}}</b><span class="xs num">{{c.fg}} на {{c.bg}}</span><span class="xs num" style="font-weight: 700">{{c.ratio}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section class="col g12">
+    <h2 class="t3">Типографика</h2>
+    <div class="card col g12">
+      <div class="rw g16"><span class="xs mu num" style="width: 120px">27 / 750</span><p class="t1 f1">Найди, где учиться</p></div>
+      <div class="rw g16"><span class="xs mu num" style="width: 120px">21 / 700</span><p class="t2 f1">Проходные баллы по годам</p></div>
+      <div class="rw g16"><span class="xs mu num" style="width: 120px">17 / 650</span><p class="t3 f1">Прикладная информатика</p></div>
+      <div class="rw g16"><span class="xs mu num" style="width: 120px">15 / 400 · 1.45</span><p class="b f1">Покажем вузы и колледжи рядом с домом.</p></div>
+      <div class="rw g16"><span class="xs mu num" style="width: 120px">13.5 / 400</span><p class="sm mu f1">Калужский филиал МГТУ им. Н. Э. Баумана</p></div>
+      <div class="rw g16"><span class="xs mu num" style="width: 120px">12 / 650 caps</span><p class="ov f1">Твой город</p></div>
+    </div>
+  </section>
+
+  <section class="col g12">
+    <h2 class="t3">Кнопки</h2>
+    <div class="rw g8 wrap">
+      <button class="btn btn-p">Подобрать</button>
+      <button class="btn btn-s">Изменить</button>
+      <button class="btn btn-o">Открыть каталог</button>
+      <button class="btn btn-g">Пропустить</button>
+      <button class="btn btn-d">Удалить данные</button>
+    </div>
+    <div class="rw g8 wrap">
+      <button class="btn btn-p fv">Фокус с клавиатуры</button>
+      <button class="btn btn-p" disabled="disabled">Недоступно</button>
+      <button class="btn btn-s btn-sm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>В сравнение</button>
+      <button class="ib ib-s" aria-label="Фильтры"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
+    </div>
+    <p class="xs mu">Высота 48 (крупная) и 44 (малая), скругление 16 / 14. Фокус — кольцо 3 px цвета акцента с отступом 2 px.</p>
+  </section>
+
+  <section class="col g12">
+    <h2 class="t3">Чипы, сегменты, выбор</h2>
+    <div class="rw g8 wrap">
+      <button class="chip on" aria-pressed="true"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.6"><path d="M20 6 9 17l-5-5"/></svg>IT</button>
+      <button class="chip" aria-pressed="false">Медицина</button>
+      <button class="chip on" aria-pressed="true"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.6"><path d="M20 6 9 17l-5-5"/></svg>Инженерия</button>
+      <button class="chip" aria-pressed="false">Педагогика</button>
+    </div>
+    <div class="seg" role="group" aria-label="Порядок"><button class="on">По шансу</button><button>По близости</button><button>По интересам</button></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button class="opt on" role="radio" aria-checked="true"><span class="rad"></span>Вуз</button>
+      <button class="opt" role="radio" aria-checked="false"><span class="rad"></span>Колледж</button>
+      <button class="opt on" role="checkbox" aria-checked="true"><span class="cbx"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"/></svg></span>Значок ГТО</button>
+      <div class="opt" style="justify-content: space-between">Общежитие<button class="sw on" role="switch" aria-checked="true" aria-label="Нужно общежитие"></button></div>
+    </div>
+  </section>
+
+  <section class="col g12">
+    <h2 class="t3">Поля</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <div class="fld"><label class="lbl">Город</label><div class="inp"><span class="mu">Например, Калуга</span></div></div>
+      <div class="fld"><label class="lbl">Город · фокус</label><div class="inp foc">Калу<span style="width: 2px; height: 20px; background: var(--ac); margin-left: -8px"></span></div></div>
+      <div class="fld"><label class="lbl">Балл ЕГЭ</label><div class="inp err num">104</div><span class="hint err"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>Балл должен быть от 0 до 100</span></div>
+      <div class="fld"><label class="lbl">Аттестат</label><div class="inp num">4,6</div><span class="hint">От 3,0 до 5,0</span></div>
+    </div>
+  </section>
+
+  <section class="col g12">
+    <h2 class="t3">Шанс поступления</h2>
+    <p class="xs mu">Различаются иконкой, словом и цветом. Подпись-предупреждение всегда рядом.</p>
+    <div class="col g8">
+      <div class="rw g8 wrap">
+        <span class="ch ch-hi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>Высокий шанс</span>
+        <span class="ch ch-md"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>Средний шанс</span>
+        <span class="ch ch-lo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg>Низкий шанс</span>
+      </div>
+      <div class="rw g8 wrap">
+        <span class="ch ch-no"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>Не допускаешься к конкурсу</span>
+        <span class="ch ch-na"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>Нет данных о прошлых годах</span>
+        <span class="ch ch-few"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-3"/></svg>Мало данных</span>
+      </div>
+      <p class="disc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Оценка по данным прошлых лет, а не гарантия</p>
+    </div>
+  </section>
+
+  <section class="col g12">
+    <h2 class="t3">Метки и причины</h2>
+    <div class="rw g6 wrap">
+      <span class="tag tag-a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>в твоём регионе</span>
+      <span class="tag"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>в соседнем регионе</span>
+      <span class="tag num">45 бюджетных</span>
+      <span class="tag">примерно</span>
+      <span class="tag"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>общежитие</span>
+    </div>
+    <p class="why"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Есть все нужные экзамены</p>
+    <p class="why"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Подходит к интересу: IT</p>
+  </section>
+
+  <section class="col g12">
+    <h2 class="t3">Карточка программы</h2>
+    <article class="card col g12" style="width: 360px">
+      <div class="col g4"><p class="t3">Прикладная информатика</p><p class="xs mu num">09.03.03 · КГУ им. Циолковского</p></div>
+      <div class="rw g6 wrap"><span class="tag tag-a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Калуга · в твоём городе</span><span class="tag num">25 бюджетных</span></div>
+      <div class="rw g12"><svg width="104" height="40" viewBox="0 0 104 40" aria-hidden="true"><line x1="2" x2="102" y1="8" y2="8" class="c-you" stroke-width="1"/><polyline points="6,34 28,27 50,23 72,18 94,15" class="spark"/><circle cx="94" cy="15" r="3.5" class="c-dot" stroke-width="2"/></svg><p class="xs mu num f1">Проходной 2026: 215<br>Твоя сумма: <b style="color: var(--tx)">234</b></p></div>
+      <span class="ch ch-hi" style="align-self: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>Высокий шанс</span>
+      <p class="disc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Оценка по данным прошлых лет, а не гарантия</p>
+      <div class="rw g8"><button class="btn btn-o btn-sm f1">Подробнее</button><button class="btn btn-s btn-sm f1">+ В сравнение</button></div>
+    </article>
+  </section>
+
+  <section class="col g12">
+    <h2 class="t3">Состояния</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <div class="card col g10" style="gap: 10px">
+        <p class="ov">Загрузка</p>
+        <div class="sk" style="height: 18px; width: 80%"></div>
+        <div class="sk" style="height: 12px; width: 55%"></div>
+        <div class="rw g6"><div class="sk" style="height: 26px; width: 110px"></div><div class="sk" style="height: 26px; width: 80px"></div></div>
+        <div class="sk" style="height: 44px; border-radius: 14px"></div>
+      </div>
+      <div class="card col g8" style="align-items: center; text-align: center">
+        <p class="ov" style="align-self: flex-start">Пусто</p>
+        <span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+        <p class="t3" style="font-size: 15px">Ничего не нашлось</p>
+        <p class="xs mu">Попробуй убрать пару фильтров</p>
+        <button class="btn btn-s btn-sm">Сбросить фильтры</button>
+      </div>
+      <div class="card col g8" style="align-items: center; text-align: center">
+        <p class="ov" style="align-self: flex-start">Ошибка</p>
+        <span class="oic" style="color: var(--er); background: var(--er-bg)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3"/><path d="M12 9v4M12 17h.01"/></svg></span>
+        <p class="t3" style="font-size: 15px">Не получилось загрузить</p>
+        <p class="xs mu">Это сбой у нас, не у тебя</p>
+        <button class="btn btn-s btn-sm"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.7-6L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.7 6L3 16"/><path d="M8 16H3v5"/></svg>Повторить</button>
+      </div>
+      <div class="card col g8" style="align-items: center; text-align: center">
+        <p class="ov" style="align-self: flex-start">Нет соединения</p>
+        <span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.3-1.6M2 2l20 20"/></svg></span>
+        <p class="t3" style="font-size: 15px">Нет интернета</p>
+        <p class="xs mu">Покажем сохранённое, когда связь вернётся — обновим</p>
+        <button class="btn btn-s btn-sm">Проверить снова</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="col g12">
+    <h2 class="t3">Навигация</h2>
+    <div class="rw g16" style="align-items: flex-start">
+      <div class="col g6">
+        <p class="xs mu">Телефон: нижняя панель, 68 px</p>
+        <nav class="nav" aria-label="Пример нижней панели" style="width: 360px; border: 1px solid var(--bd); border-radius: 16px">
+          <a class="on" href="#"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg></span>Подбор</a>
+          <a href="#"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>Каталог</a>
+          <a href="#"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span>Карта</a>
+          <a href="#"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>Сравнение</a>
+          <a href="#"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Профиль</a>
+        </nav>
+      </div>
+      <div class="col g6 f1">
+        <p class="xs mu">Десктоп: боковая панель, 256 px</p>
+        <nav class="side" aria-label="Пример боковой панели" style="width: 256px; border: 1px solid var(--bd); border-radius: 16px; padding: 12px">
+          <a class="on" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg>Подбор</a>
+          <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Каталог</a>
+          <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Карта</a>
+        </nav>
+      </div>
+    </div>
+  </section>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { themes: [
+      { cls: 'th-l', name: 'Светлая тема',
+        colors: [{n:'Фон',v:'#f6f7fb'},{n:'Карточка',v:'#ffffff'},{n:'Вторичная',v:'#eceef6'},{n:'Текст',v:'#14171f'},{n:'Приглушённый',v:'#4a5164'},{n:'Акцент',v:'#3b4fd8'},{n:'Текст на акценте',v:'#ffffff'},{n:'Граница',v:'#d5d9e8'},{n:'Ошибка',v:'#b3261e'},{n:'Акцент мягкий',v:'#e5e8fc'}],
+        chance: [{n:'Высокий',fg:'#146c43',bg:'#dcf2e4',ratio:'5,5 : 1'},{n:'Средний',fg:'#8a4b00',bg:'#fcecd2',ratio:'5,9 : 1'},{n:'Низкий',fg:'#a1301c',bg:'#fbe3dc',ratio:'5,8 : 1'}] },
+      { cls: 'th-d', name: 'Тёмная тема',
+        colors: [{n:'Фон',v:'#0f1218'},{n:'Карточка',v:'#171b24'},{n:'Вторичная',v:'#212736'},{n:'Текст',v:'#eef0f6'},{n:'Приглушённый',v:'#a8b0c4'},{n:'Акцент',v:'#98a4ff'},{n:'Текст на акценте',v:'#0f1218'},{n:'Граница',v:'#2b3244'},{n:'Ошибка',v:'#ff8a80'},{n:'Акцент мягкий',v:'#262d4d'}],
+        chance: [{n:'Высокий',fg:'#7fdba5',bg:'#14301f',ratio:'8,5 : 1'},{n:'Средний',fg:'#f3c06a',bg:'#33270f',ratio:'8,7 : 1'},{n:'Низкий',fg:'#ff9f8c',bg:'#3b1c17',ratio:'7,8 : 1'}] }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

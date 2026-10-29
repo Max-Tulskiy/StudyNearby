@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Карта</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pr.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board" style="width: 1160px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="row {{t.cls}}">
+<div class="ph">
+  <div class="map" style="flex: 1; min-height: 0">
+    <svg viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M-10 90C40 70 90 110 120 80S190 40 220 70 250 140 210 160 140 150 100 170 20 150-10 160Z" class="m-park"/><path d="M250 470c30-20 80-10 100 20s0 70-40 70-90-20-80-50 0-30 20-40Z" class="m-park"/><path d="M30 520c20-10 50 0 60 20s-10 40-40 40-40-20-20-60Z" class="m-park"/><path d="M-30 440C40 400 100 480 180 440S300 360 400 410" class="m-water" style="fill: none; stroke: var(--m-water); stroke-width: 30; stroke-linecap: round"/><path d="M120 640C140 560 170 520 180 445" style="fill: none; stroke: var(--m-water); stroke-width: 10; stroke-linecap: round"/><path d="M-10 250H370M-10 340C100 330 200 360 370 320M60 -10 90 640M200 -10C190 120 230 260 220 640M300 -10 280 460" class="m-road" stroke-width="9"/><path d="M-10 190H370M-10 290C120 300 240 280 370 270M140 -10 150 420M250 -10 260 420M30 380 340 390M-10 560C100 540 250 590 370 560M340 -10 330 320" class="m-road2" stroke-width="5"/><text x="168" y="226" class="m-t" style="font-size: 13px; letter-spacing: .3em">КАЛУГА</text><text x="40" y="470" class="m-t" style="font-style: italic; font-weight: 500; letter-spacing: 0">р. Ока</text></svg>
+    <div class="rw g8" style="position: absolute; top: 12px; left: 12px; right: 12px">
+      <div class="seg f1" role="group" aria-label="Вид" style="background: var(--sf); box-shadow: var(--sh); border: 1px solid var(--bd)"><button class="on" aria-pressed="true" style="background: var(--acs)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Карта</button><button><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Список</button></div>
+      <button class="ib" aria-label="Фильтры" style="background: var(--sf); border: 1px solid var(--bd); width: 52px; height: 52px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
+    </div>
+    <button class="pin pin-k" style="left: 60px; top: 160px" aria-label="Кластер: 3 заведения">3</button>
+    <button class="pin pin-k" style="left: 226px; top: 170px" aria-label="Кластер: 4 заведения">4</button>
+    <button class="pin pin-u" style="left: 132px; top: 238px" aria-label="Вуз: КГУ им. Циолковского"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></button>
+    <button class="pin pin-u" style="left: 196px; top: 292px" aria-label="Филиал: КФ МГТУ им. Баумана"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></button>
+    <button class="pin pin-c" style="left: 96px; top: 330px" aria-label="Колледж: КТЭП"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></button>
+    <button class="pin pin-c" style="left: 262px; top: 352px" aria-label="Колледж: медицинский"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></button>
+    <div class="col g8" style="position: absolute; right: 12px; top: 420px">
+      <button class="ib" aria-label="Приблизить" style="background: var(--sf); border: 1px solid var(--bd)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button class="ib" aria-label="Отдалить" style="background: var(--sf); border: 1px solid var(--bd)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button class="ib" aria-label="Показать мой город" style="background: var(--sf); border: 1px solid var(--bd)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3M19 12h3M12 2v3M12 19v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg></button>
+    </div>
+    <div class="col g8" style="position: absolute; left: 12px; right: 12px; bottom: 12px">
+      <a class="card rw g8" href="#" style="padding: 8px 8px 8px 14px; text-decoration: none; color: inherit; border-radius: 16px"><svg class="i mu" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span class="sm f1"><b>3 без точки на карте</b> — нет точного адреса</span><span class="btn btn-g btn-sm" style="padding: 0 8px">Список</span></a>
+      <div class="card rw g12 xs" style="padding: 10px 14px; border-radius: 16px; justify-content: space-between">
+        <span class="rw g6"><span style="width: 20px; height: 20px; border-radius: 50%; background: var(--ac); display: inline-block"></span>Вуз</span>
+        <span class="rw g6"><span style="width: 20px; height: 20px; border-radius: 6px; background: var(--tx); display: inline-block"></span>Колледж</span>
+        <span class="rw g6"><span style="min-width: 26px; height: 20px; border-radius: 10px; border: 2px solid var(--ac); display: inline-flex; align-items: center; justify-content: center; font-weight: 750; font-size: 11px">5</span>Несколько</span>
+      </div>
+    </div>
+  </div>
+  <nav class="nav" aria-label="Основная навигация"><a href="M05-Results.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg></span>Подбор</a><a href="M08-Catalog.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>Каталог</a><a href="M11-Map.dc.html" class="on" aria-current="page"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span>Карта</a><a href="M10-Compare.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>Сравнение</a><a href="M12-Profile.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Профиль</a></nav>
+</div>
+
+<div class="ph">
+  <div class="map" style="flex: 1; min-height: 0">
+    <svg viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M-10 90C40 70 90 110 120 80S190 40 220 70 250 140 210 160 140 150 100 170 20 150-10 160Z" class="m-park"/><path d="M250 470c30-20 80-10 100 20s0 70-40 70-90-20-80-50 0-30 20-40Z" class="m-park"/><path d="M30 520c20-10 50 0 60 20s-10 40-40 40-40-20-20-60Z" class="m-park"/><path d="M-30 440C40 400 100 480 180 440S300 360 400 410" class="m-water" style="fill: none; stroke: var(--m-water); stroke-width: 30; stroke-linecap: round"/><path d="M120 640C140 560 170 520 180 445" style="fill: none; stroke: var(--m-water); stroke-width: 10; stroke-linecap: round"/><path d="M-10 250H370M-10 340C100 330 200 360 370 320M60 -10 90 640M200 -10C190 120 230 260 220 640M300 -10 280 460" class="m-road" stroke-width="9"/><path d="M-10 190H370M-10 290C120 300 240 280 370 270M140 -10 150 420M250 -10 260 420M30 380 340 390M-10 560C100 540 250 590 370 560M340 -10 330 320" class="m-road2" stroke-width="5"/><text x="168" y="226" class="m-t" style="font-size: 13px; letter-spacing: .3em">КАЛУГА</text><text x="40" y="470" class="m-t" style="font-style: italic; font-weight: 500; letter-spacing: 0">р. Ока</text></svg>
+    <div class="rw g8" style="position: absolute; top: 12px; left: 12px; right: 12px">
+      <div class="seg f1" role="group" aria-label="Вид" style="background: var(--sf); box-shadow: var(--sh); border: 1px solid var(--bd)"><button class="on" aria-pressed="true" style="background: var(--acs)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Карта</button><button><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Список</button></div>
+      <button class="ib" aria-label="Фильтры" style="background: var(--sf); border: 1px solid var(--bd); width: 52px; height: 52px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
+    </div>
+    <button class="pin pin-k" style="left: 60px; top: 160px" aria-label="Кластер: 3 заведения">3</button>
+    <button class="pin pin-k" style="left: 226px; top: 170px" aria-label="Кластер: 4 заведения">4</button>
+    <button class="pin pin-u" style="left: 132px; top: 238px" aria-label="Вуз: КГУ им. Циолковского"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></button>
+    <button class="pin pin-u pin-sel" style="left: 196px; top: 292px" aria-label="Филиал: КФ МГТУ им. Баумана, выбран" aria-pressed="true"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></button>
+    <button class="pin pin-c" style="left: 96px; top: 330px" aria-label="Колледж: КТЭП"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></button>
+    <section class="sheet" aria-label="Сводка заведения" style="box-shadow: 0 -8px 24px rgba(0,0,0,.12)">
+      <div class="grab"></div>
+      <div class="col g12" style="padding: 8px 16px 16px">
+        <div class="rw g12" style="align-items: flex-start">
+          <span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></span>
+          <div class="col g4 f1"><p class="t3" style="font-size: 16px">Калужский филиал МГТУ им. Н. Э. Баумана</p><p class="xs mu">Филиал вуза · Калуга · 2,4 км от центра</p></div>
+          <button class="ib" aria-label="Закрыть сводку" style="margin: -8px -8px 0 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="rw g6 wrap"><span class="tag num">18 программ</span><span class="tag"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>общежитие</span><span class="tag num">160 бюджетных</span></div>
+        <div class="rw g8"><a class="btn btn-p btn-sm f1" href="M09-Institution.dc.html">Подробнее</a><a class="btn btn-s btn-sm f1" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/></svg>Сайт</a></div>
+      </div>
+    </section>
+  </div>
+  <nav class="nav" aria-label="Основная навигация"><a href="M05-Results.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg></span>Подбор</a><a href="M08-Catalog.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>Каталог</a><a href="M11-Map.dc.html" class="on" aria-current="page"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span>Карта</a><a href="M10-Compare.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>Сравнение</a><a href="M12-Profile.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Профиль</a></nav>
+</div>
+
+<div class="ph">
+  <div class="col g8" style="padding: 12px 12px 8px; flex: none">
+    <div class="seg" role="group" aria-label="Вид"><button><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Карта</button><button class="on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Список</button></div>
+  </div>
+  <main class="scr col g8" style="padding-top: 0">
+    <p class="sm mu">Ближе к тебе — выше</p>
+    <a class="card col g10" href="M09-Institution.dc.html" style="text-decoration: none; color: inherit; gap: 10px"><div class="rw g12" style="align-items: flex-start"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></span><div class="col g4 f1"><p class="t3" style="font-size: 16px">Калужский филиал МГТУ им. Н. Э. Баумана</p><p class="xs mu">Филиал вуза · Калуга</p></div></div><div class="rw g6 wrap"><span class="tag tag-a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>в твоём городе</span><span class="tag num">18 программ</span><span class="tag"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>общежитие</span></div></a>
+    <a class="card col g10" href="M09-Institution.dc.html" style="text-decoration: none; color: inherit; gap: 10px"><div class="rw g12" style="align-items: flex-start"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span><div class="col g4 f1"><p class="t3" style="font-size: 16px">Калужский государственный университет им. К. Э. Циолковского</p><p class="xs mu">Вуз · Калуга</p></div></div><div class="rw g6 wrap"><span class="tag tag-a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>в твоём городе</span><span class="tag num">62 программы</span><span class="tag"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>общежитие</span></div></a>
+    <a class="card col g10" href="M09-Institution.dc.html" style="text-decoration: none; color: inherit; gap: 10px"><div class="rw g12" style="align-items: flex-start"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></span><div class="col g4 f1"><p class="t3" style="font-size: 16px">Калужский техникум электронных приборов</p><p class="xs mu">Колледж · Калуга</p></div></div><div class="rw g6 wrap"><span class="tag tag-a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>в твоём городе</span><span class="tag num">9 программ</span></div></a>
+    <p class="ov" style="margin-top: 8px">Без точки на карте · 3</p>
+    <a class="card rw g12" href="M09-Institution.dc.html" style="text-decoration: none; color: inherit"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></span><div class="col g4 f1"><p class="t3" style="font-size: 16px">Обнинский колледж технологий и услуг</p><p class="xs mu">Колледж · Обнинск · адрес уточняется</p></div></a>
+  </main>
+  <nav class="nav" aria-label="Основная навигация"><a href="M05-Results.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg></span>Подбор</a><a href="M08-Catalog.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>Каталог</a><a href="M11-Map.dc.html" class="on" aria-current="page"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span>Карта</a><a href="M10-Compare.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>Сравнение</a><a href="M12-Profile.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Профиль</a></nav>
+</div>
+
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1160,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() { return { themes: [{ cls: 'th-l' }, { cls: 'th-d' }] }; }
+}
+</script>
+</body>
+</html>

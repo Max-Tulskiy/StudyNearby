@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Главная, десктоп</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pr.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board" style="width: 1280px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="row {{t.cls}}">
+<div class="dk">
+  <nav class="side" aria-label="Основная навигация"><a href="D01-Home.dc.html" style="color: var(--tx); font-weight: 750; font-size: 16px; margin-bottom: 16px; padding: 0 8px"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" style="flex: none"><rect width="32" height="32" rx="10" class="f-ac"/><path d="M16 6.5c-4.4 0-8 3.4-8 7.7C8 19.9 16 26 16 26s8-6.1 8-11.8c0-4.3-3.6-7.7-8-7.7z" class="f-on"/><path d="M11.8 14.4 16 12.4l4.2 2-4.2 2z" class="f-ac"/></svg>Поступай рядом</a><a href="D02-Results.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg>Подбор</a><a href="D04-Catalog.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Каталог</a><a href="D06-Map.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Карта</a><a href="D05-Compare.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>Сравнение</a><a href="M12-Profile.dc.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Профиль</a><div class="f1"></div><div class="card2 col g6" style="margin: 0 4px"><p class="ov">Твой город</p><p class="sm" style="font-weight: 650">Калуга, Калужская обл.</p><a class="lnk" href="M02-City.dc.html" style="font-size: 14px; min-height: 32px">Изменить</a></div></nav>
+  <main class="dmain col g32">
+    <section style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: center">
+      <div class="col g16">
+        <h1 class="t1" style="font-size: 40px; line-height: 1.12">Найди, где учиться, рядом с домом</h1>
+        <p class="b mu" style="font-size: 17px; max-width: 480px">Покажем вузы и колледжи поблизости, проходные баллы прошлых лет и твой шанс поступить. Выбор за тобой.</p>
+        <div class="rw g12"><a class="btn btn-p" href="M03-Wizard.dc.html">Подобрать<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a><a class="btn btn-o" href="D04-Catalog.dc.html">Открыть каталог</a></div>
+        <div class="card rw g12" style="max-width: 480px; margin-top: 8px">
+          <span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
+          <div class="col g4 f1"><p class="ov">Твой город</p><p class="t3">Калуга, <span class="mu" style="font-weight: 500">Калужская обл.</span></p></div>
+          <span class="tag">примерно</span>
+          <a class="btn btn-s btn-sm" href="M02-City.dc.html">Изменить</a>
+        </div>
+      </div>
+      <svg viewBox="0 0 328 220" width="100%" aria-hidden="true" style="display: block">
+        <rect x="0" y="0" width="328" height="220" rx="24" class="f-acs"/>
+        <path d="M20 184H308" class="s-bd" stroke-width="2" stroke-linecap="round"/>
+        <path d="M36 184V140l28-22 28 22v44z" class="f-sf s-ac" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="56" y="156" width="16" height="28" rx="3" class="f-ac"/>
+        <path d="M98 176C140 176 150 140 192 148S226 168 236 168" fill="none" class="s-ac" stroke-width="3" stroke-dasharray="1 8" stroke-linecap="round"/>
+        <circle cx="130" cy="166" r="10" class="f-sf s-ac" stroke-width="2"/><path d="M130 176v8" class="s-ac" stroke-width="2"/>
+        <circle cx="154" cy="172" r="7" class="f-sf s-ac" stroke-width="2"/><path d="M154 179v5" class="s-ac" stroke-width="2"/>
+        <path d="M228 138l40-17 40 17z" class="f-ac"/>
+        <rect x="232" y="138" width="72" height="46" class="f-sf s-ac" stroke-width="2.5"/>
+        <path d="M245 146v32M259 146v32M277 146v32M291 146v32" class="s-ac" stroke-width="3" stroke-linecap="round"/>
+        <path d="M268 50c-10 0-18 7.8-18 17.6C250 80 268 98 268 98s18-18 18-30.4C286 57.8 278 50 268 50z" class="f-ac"/>
+        <circle cx="268" cy="67" r="6.5" class="f-on"/>
+        <rect x="28" y="36" width="150" height="58" rx="14" class="f-sf s-bd"/>
+        <path d="M44 74l18-10 16 6 18-14 18 4" class="c-line" style="stroke-width: 2"/>
+        <circle cx="114" cy="60" r="3.5" class="c-dot" style="stroke-width: 2"/>
+        <rect x="128" y="50" width="38" height="18" rx="9" class="f-ac"/>
+      </svg>
+    </section>
+    <section class="col g16">
+      <h2 class="t2">Как это работает</h2>
+      <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <li class="card col g12"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><p class="t3">1. Укажи город</p><p class="sm mu">Покажем, что есть рядом, в регионе и у соседей.</p></li>
+        <li class="card col g12"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></span><p class="t3">2. Ответь на вопросы</p><p class="sm mu">Баллы, интересы, что важно. Любой вопрос можно пропустить.</p></li>
+        <li class="card col g12"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span><p class="t3">3. Сравни и реши</p><p class="sm mu">Проходные баллы прошлых лет и шанс — для размышления.</p></li>
+      </ol>
+    </section>
+    <section class="col g16">
+      <div class="rw sb"><h2 class="t2">Как не ошибиться с выбором</h2><a class="lnk" href="M13-Articles.dc.html">Все статьи<svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <a class="card col g8" href="M13-Articles.dc.html" style="text-decoration: none; color: inherit"><p class="t3">Что такое проходной балл и почему он меняется</p><p class="xs mu rw g4"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>5 мин чтения</p></a>
+        <a class="card col g8" href="M13-Articles.dc.html" style="text-decoration: none; color: inherit"><p class="t3">Колледж после 9 класса: плюсы и минусы</p><p class="xs mu rw g4"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>4 мин чтения</p></a>
+        <a class="card col g8" href="M13-Articles.dc.html" style="text-decoration: none; color: inherit"><p class="t3">Как выбрать ЕГЭ, чтобы не закрыть себе двери</p><p class="xs mu rw g4"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>6 мин чтения</p></a>
+      </div>
+    </section>
+  </main>
+</div>
+
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() { return { themes: [{ cls: 'th-l' }, { cls: 'th-d' }] }; }
+}
+</script>
+</body>
+</html>

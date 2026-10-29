@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Конфиденциальность</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pr.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board" style="width: 360px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="row {{t.cls}}">
+<div class="ph">
+  <header class="bar"><a class="ib" href="M12-Profile.dc.html" aria-label="Назад"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a><span class="ttl">Конфиденциальность</span></header>
+  <main class="scr col g12">
+    <h1 class="t2">Твои данные — у тебя</h1>
+    <p class="sm mu">Без регистрации и без аккаунтов. Вот что происходит с данными.</p>
+    <section class="card col g8" style="padding: 14px">
+      <h2 class="t3 rw g8" style="font-size: 15.5px"><svg class="i acc" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Что записываем</h2>
+      <p class="sm">Класс, город, баллы, интересы, ответы анкеты, список сравнения, выбранную тему.</p>
+    </section>
+    <section class="card col g8" style="padding: 14px">
+      <h2 class="t3 rw g8" style="font-size: 15.5px"><svg class="i acc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M2 2l20 20M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>Что не записываем</h2>
+      <p class="sm">Имя, телефон, почту, школу. Координаты: по ним только узнаём город и сразу забываем.</p>
+    </section>
+    <section class="card col g8" style="padding: 14px">
+      <h2 class="t3 rw g8" style="font-size: 15.5px"><svg class="i acc" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/><path d="M6 16h.01M10 16h.01"/></svg>Где хранится</h2>
+      <p class="sm">Только в этом браузере на этом устройстве. На наш сервер профиль не уходит.</p>
+    </section>
+    <section class="card col g8" style="padding: 14px">
+      <h2 class="t3 rw g8" style="font-size: 15.5px"><svg class="i acc" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>Как удалить</h2>
+      <p class="sm">Профиль → «Удалить мои данные». Или очисти данные сайта в настройках браузера.</p>
+      <a class="lnk" href="M12-Profile.dc.html" style="font-size: 14px">Перейти в профиль<svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+    </section>
+  </main>
+</div>
+
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() { return { themes: [{ cls: 'th-l' }, { cls: 'th-d' }] }; }
+}
+</script>
+</body>
+</html>

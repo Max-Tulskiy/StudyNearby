@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Тест склонностей</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pr.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board" style="width: 1160px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="row {{t.cls}}">
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none">
+    <div class="rw g4"><a class="ib" href="M03-Wizard.dc.html" aria-label="Закрыть тест"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Вопрос 3 из 12</span><span style="width: 44px"></span></div>
+    <div class="prog" role="progressbar" aria-label="Прогресс теста" aria-valuemin="0" aria-valuemax="12" aria-valuenow="3" style="margin: 0 8px"><div style="width: 25%"></div></div>
+  </header>
+  <main class="scr col g16" style="padding-top: 16px">
+    <p class="ov">Что тебе интереснее?</p>
+    <div class="col g12" role="radiogroup" aria-label="Что тебе интереснее">
+      <button class="opt" role="radio" aria-checked="false" style="flex-direction: column; align-items: flex-start; gap: 14px; padding: 20px; min-height: 180px">
+        <span class="oic" style="width: 48px; height: 48px; border-radius: 14px"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></span>
+        <span class="t3">Разобраться, почему не работает программа или прибор</span>
+      </button>
+      <p class="sm mu" style="text-align: center; font-weight: 600">или</p>
+      <button class="opt" role="radio" aria-checked="false" style="flex-direction: column; align-items: flex-start; gap: 14px; padding: 20px; min-height: 180px">
+        <span class="oic" style="width: 48px; height: 48px; border-radius: 14px"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
+        <span class="t3">Объяснить младшему брату тему, которую он не понял</span>
+      </button>
+    </div>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-g" href="#" style="flex: 1">Оба одинаково</a></footer>
+</div>
+
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none">
+    <div class="rw g4"><a class="ib" href="M03-Wizard.dc.html" aria-label="Закрыть тест"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Вопрос 4 из 12</span><span style="width: 44px"></span></div>
+    <div class="prog" role="progressbar" aria-label="Прогресс теста" aria-valuemin="0" aria-valuemax="12" aria-valuenow="4" style="margin: 0 8px"><div style="width: 33.3%"></div></div>
+  </header>
+  <main class="scr col g16" style="padding-top: 16px">
+    <p class="ov">Что тебе интереснее?</p>
+    <div class="col g12" role="radiogroup" aria-label="Что тебе интереснее">
+      <button class="opt on" role="radio" aria-checked="true" style="flex-direction: column; align-items: flex-start; gap: 14px; padding: 19px; min-height: 180px">
+        <span class="rw sb w100"><span class="oic" style="width: 48px; height: 48px; border-radius: 14px"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-3"/></svg></span><span class="rad"></span></span>
+        <span class="t3">Посчитать, какой тариф выгоднее для семьи</span>
+      </button>
+      <p class="sm mu" style="text-align: center; font-weight: 600">или</p>
+      <button class="opt" role="radio" aria-checked="false" style="flex-direction: column; align-items: flex-start; gap: 14px; padding: 20px; min-height: 180px">
+        <span class="rw sb w100"><span class="oic" style="width: 48px; height: 48px; border-radius: 14px"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7h2A5.6 5.6 0 0 0 22 10.6C22 5.8 17.5 2 12 2z"/></svg></span><span class="rad"></span></span>
+        <span class="t3">Придумать, как оформить школьный праздник</span>
+      </button>
+    </div>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-p" href="#" style="flex: 1.6">Дальше</a></footer>
+</div>
+
+<div class="ph">
+  <header class="bar"><a class="ib" href="M03-Wizard.dc.html" aria-label="Закрыть"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="ttl">Твои склонности</span></header>
+  <main class="scr col g16">
+    <h1 class="t2">Похоже, тебе ближе всего</h1>
+    <div class="card col g12">
+      <div class="rw g12"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-3"/></svg></span><div class="col g4 f1"><p class="t3">Человек — знаковая система</p><p class="sm mu">Числа, коды, тексты, схемы. Нравится находить закономерности.</p></div></div>
+      <div class="rw g6 wrap"><span class="tag">IT</span><span class="tag">Экономика</span><span class="tag">Аналитика</span></div>
+    </div>
+    <div class="card col g12">
+      <div class="rw g12"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg></span><div class="col g4 f1"><p class="t3">Человек — техника</p><p class="sm mu">Устройства и механизмы: собрать, наладить, улучшить.</p></div></div>
+      <div class="rw g6 wrap"><span class="tag">Инженерия</span><span class="tag">Энергетика</span><span class="tag">Электроника</span></div>
+    </div>
+    <div class="card2 rw g8" style="align-items: flex-start"><svg class="i acc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><p class="sm f1"><b>Это подсказка для размышления, а не диагноз.</b> Интересы меняются — пройди тест ещё раз через полгода.</p></div>
+    <div class="col g8">
+      <a class="btn btn-p w100" href="M03-Wizard.dc.html">Добавить в интересы</a>
+      <a class="btn btn-g w100" href="#">Пройти заново</a>
+    </div>
+  </main>
+</div>
+
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1160,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() { return { themes: [{ cls: 'th-l' }, { cls: 'th-d' }] }; }
+}
+</script>
+</body>
+</html>

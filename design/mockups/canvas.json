@@ -1,0 +1,48 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-10-29T12:00:00Z"},
+  "title": "Поступай рядом — макет",
+  "launch": {"view": "canvas", "page": "proto"},
+  "pages": [
+    {"id": "proto", "name": "Прототип"},
+    {"id": "ds", "name": "Дизайн-система"},
+    {"id": "phone", "name": "Телефон 360×740"},
+    {"id": "desktop", "name": "Десктоп 1280×800"}
+  ],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 360, "h": 740, "page": "proto", "title": "Прототип: вход → город → анкета → результаты → программа → сравнение", "is_interactive": true},
+    "Motion.dc.html": {"x": 440, "y": 0, "w": 720, "h": 740, "page": "proto", "title": "Анимации и уменьшение движения"},
+    "DesignSystem.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 2480, "page": "ds", "title": "Дизайн-система"},
+    "M01-Home.dc.html": {"x": 0, "y": 0, "w": 760, "h": 1520, "page": "phone", "title": "1. Главная"},
+    "M02-City.dc.html": {"x": 840, "y": 0, "w": 1160, "h": 1520, "page": "phone", "title": "2. Определение города"},
+    "M03-Wizard.dc.html": {"x": 2080, "y": 0, "w": 3160, "h": 1520, "page": "phone", "title": "3. Анкета, 8 шагов"},
+    "M04-Test.dc.html": {"x": 0, "y": 1640, "w": 1160, "h": 1520, "page": "phone", "title": "3а. Тест склонностей"},
+    "M05-Results.dc.html": {"x": 1240, "y": 1640, "w": 760, "h": 1520, "page": "phone", "title": "4. Результаты подбора"},
+    "M06-Chance.dc.html": {"x": 2080, "y": 1640, "w": 360, "h": 1520, "page": "phone", "title": "5. Шанс поступления"},
+    "M07-Program.dc.html": {"x": 2520, "y": 1640, "w": 760, "h": 1520, "page": "phone", "title": "6. Страница программы"},
+    "M08-Catalog.dc.html": {"x": 3360, "y": 1640, "w": 2360, "h": 1520, "page": "phone", "title": "7. Каталог и состояния"},
+    "M09-Institution.dc.html": {"x": 0, "y": 3280, "w": 760, "h": 1520, "page": "phone", "title": "8. Страница заведения"},
+    "M10-Compare.dc.html": {"x": 840, "y": 3280, "w": 760, "h": 1520, "page": "phone", "title": "9. Сравнение"},
+    "M11-Map.dc.html": {"x": 1680, "y": 3280, "w": 1160, "h": 1520, "page": "phone", "title": "10. Карта"},
+    "M12-Profile.dc.html": {"x": 2920, "y": 3280, "w": 760, "h": 1520, "page": "phone", "title": "11. Профиль"},
+    "M13-Articles.dc.html": {"x": 3760, "y": 3280, "w": 760, "h": 1520, "page": "phone", "title": "12. Статьи"},
+    "M14-Privacy.dc.html": {"x": 4600, "y": 3280, "w": 360, "h": 1520, "page": "phone", "title": "13. Конфиденциальность"},
+    "D01-Home.dc.html": {"x": 0, "y": 0, "w": 1280, "h": 1640, "page": "desktop", "title": "Главная"},
+    "D02-Results.dc.html": {"x": 1360, "y": 0, "w": 1280, "h": 1640, "page": "desktop", "title": "Результаты подбора"},
+    "D03-Program.dc.html": {"x": 2720, "y": 0, "w": 1280, "h": 1640, "page": "desktop", "title": "Страница программы"},
+    "D04-Catalog.dc.html": {"x": 4080, "y": 0, "w": 1280, "h": 1640, "page": "desktop", "title": "Каталог с панелью фильтров"},
+    "D05-Compare.dc.html": {"x": 5440, "y": 0, "w": 1280, "h": 1640, "page": "desktop", "title": "Сравнение"},
+    "D06-Map.dc.html": {"x": 6800, "y": 0, "w": 1280, "h": 1640, "page": "desktop", "title": "Карта"}
+  },
+  "order": [
+    "Main.dc.html", "Motion.dc.html", "DesignSystem.dc.html",
+    "M01-Home.dc.html", "M02-City.dc.html", "M03-Wizard.dc.html", "M04-Test.dc.html", "M05-Results.dc.html",
+    "M06-Chance.dc.html", "M07-Program.dc.html", "M08-Catalog.dc.html", "M09-Institution.dc.html", "M10-Compare.dc.html",
+    "M11-Map.dc.html", "M12-Profile.dc.html", "M13-Articles.dc.html", "M14-Privacy.dc.html",
+    "D01-Home.dc.html", "D02-Results.dc.html", "D03-Program.dc.html", "D04-Catalog.dc.html", "D05-Compare.dc.html", "D06-Map.dc.html"
+  ],
+  "notes": {
+    "proto-hint": {"x": 0, "y": 800, "w": 360, "text": "Нажми Play на прототипе: Главная → «Подобрать» → город → анкета → результаты → карточка → сравнение. Тему переключает твик «Тёмная тема».", "fill": "blue", "page": "proto"}
+  },
+  "designSystems": []
+}

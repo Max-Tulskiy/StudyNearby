@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Анкета</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pr.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board" style="width: 3160px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="row {{t.cls}}">
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none"><div class="rw g4"><a class="ib" href="M01-Home.dc.html" aria-label="Закрыть анкету"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Шаг 1 из 8</span><a class="btn btn-g btn-sm" href="#">Пропустить</a></div><div class="prog" role="progressbar" aria-label="Прогресс анкеты" aria-valuemin="0" aria-valuemax="8" aria-valuenow="1" style="margin: 0 8px"><div style="width: 12.5%"></div></div></header>
+  <main class="scr col g12" style="padding-top: 12px">
+    <h1 class="t1">В каком ты классе?</h1>
+    <p class="b mu">Подберём программы под твой этап.</p>
+    <div class="col g8" role="radiogroup" aria-label="Класс или статус">
+      <button class="opt" role="radio" aria-checked="false"><span class="rad"></span>8 класс</button>
+      <button class="opt" role="radio" aria-checked="false"><span class="rad"></span><span class="col g4 f1"><span>9 класс</span><span class="xs mu" style="font-weight: 400">Можно поступать в колледж</span></span></button>
+      <button class="opt" role="radio" aria-checked="false"><span class="rad"></span>10 класс</button>
+      <button class="opt on" role="radio" aria-checked="true"><span class="rad"></span><span class="col g4 f1"><span>11 класс</span><span class="xs mu" style="font-weight: 400">Вуз или колледж</span></span></button>
+      <button class="opt" role="radio" aria-checked="false"><span class="rad"></span>Уже окончил школу</button>
+      <button class="opt" role="radio" aria-checked="false"><span class="rad"></span>Учусь в колледже</button>
+    </div>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-p" href="#" style="flex: 1.6">Далее</a></footer>
+</div>
+
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none"><div class="rw g4"><a class="ib" href="M01-Home.dc.html" aria-label="Закрыть анкету"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Шаг 2 из 8</span><a class="btn btn-g btn-sm" href="#">Пропустить</a></div><div class="prog" role="progressbar" aria-label="Прогресс анкеты" aria-valuemin="0" aria-valuemax="8" aria-valuenow="2" style="margin: 0 8px"><div style="width: 25.0%"></div></div></header>
+  <main class="scr col g12" style="padding-top: 12px">
+    <h1 class="t1">Куда хочешь поступать?</h1>
+    <p class="b mu">Можно поменять позже.</p>
+    <div class="col g8" role="radiogroup" aria-label="Тип заведения">
+      <button class="opt on" role="radio" aria-checked="true" style="align-items: flex-start"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span><span class="col g4 f1"><span>Вуз</span><span class="sm mu" style="font-weight: 400">Бакалавриат или специалитет, после 11 класса</span></span><span class="rad" style="margin-top: 9px"></span></button>
+      <button class="opt" role="radio" aria-checked="false" style="align-items: flex-start"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg></span><span class="col g4 f1"><span>Колледж или техникум</span><span class="sm mu" style="font-weight: 400">После 9 или 11 класса, профессия за 2–4 года</span></span><span class="rad" style="margin-top: 9px"></span></button>
+      <button class="opt" role="radio" aria-checked="false" style="align-items: flex-start"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="col g4 f1"><span>Пока не знаю</span><span class="sm mu" style="font-weight: 400">Покажем и то, и другое — это нормально</span></span><span class="rad" style="margin-top: 9px"></span></button>
+    </div>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-p" href="#" style="flex: 1.6">Далее</a></footer>
+</div>
+
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none"><div class="rw g4"><a class="ib" href="M01-Home.dc.html" aria-label="Закрыть анкету"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Шаг 3 из 8</span><a class="btn btn-g btn-sm" href="#">Пропустить</a></div><div class="prog" role="progressbar" aria-label="Прогресс анкеты" aria-valuemin="0" aria-valuemax="8" aria-valuenow="3" style="margin: 0 8px"><div style="width: 37.5%"></div></div></header>
+  <main class="scr col g12" style="padding-top: 12px">
+    <h1 class="t1">Какие ЕГЭ сдаёшь?</h1>
+    <p class="b mu">Отметь, сдал экзамен или только планируешь. Балл можно примерный.</p>
+    <div class="card col g12" style="padding: 14px">
+      <div class="rw sb"><p class="t3" style="font-size: 16px">Русский язык</p><button class="ib" aria-label="Убрать русский язык" style="margin: -10px -10px -10px 0"><svg class="i mu" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="rw g12" style="align-items: flex-end">
+        <div class="seg f1" role="group" aria-label="Статус: русский язык"><button>Сдал</button><button class="on" aria-pressed="true">Планирую</button></div>
+        <div class="col" style="gap: 2px"><label class="xs mu" for="e1" style="text-align: center">Ожидаю</label><input class="score" id="e1" value="82" inputmode="numeric"></div>
+      </div>
+    </div>
+    <div class="card col g12" style="padding: 14px">
+      <div class="rw sb"><p class="t3" style="font-size: 16px">Математика (профиль)</p><button class="ib" aria-label="Убрать математику" style="margin: -10px -10px -10px 0"><svg class="i mu" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="rw g12" style="align-items: flex-end">
+        <div class="seg f1" role="group" aria-label="Статус: математика"><button>Сдал</button><button class="on" aria-pressed="true">Планирую</button></div>
+        <div class="col" style="gap: 2px"><label class="xs mu" for="e2" style="text-align: center">Ожидаю</label><input class="score" id="e2" value="74" inputmode="numeric"></div>
+      </div>
+    </div>
+    <div class="card col g12" style="padding: 14px">
+      <div class="rw sb"><p class="t3" style="font-size: 16px">Информатика</p><button class="ib" aria-label="Убрать информатику" style="margin: -10px -10px -10px 0"><svg class="i mu" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="rw g12" style="align-items: flex-end">
+        <div class="seg f1" role="group" aria-label="Статус: информатика"><button class="on" aria-pressed="true">Сдал</button><button>Планирую</button></div>
+        <div class="col" style="gap: 2px"><label class="xs mu" for="e3" style="text-align: center">Балл</label><input class="score" id="e3" value="78" inputmode="numeric"></div>
+      </div>
+    </div>
+    <div class="card col g8" style="padding: 14px">
+      <div class="rw sb"><p class="t3" style="font-size: 16px">Физика</p><button class="ib" aria-label="Убрать физику" style="margin: -10px -10px -10px 0"><svg class="i mu" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="rw g12" style="align-items: flex-end">
+        <div class="seg f1" role="group" aria-label="Статус: физика"><button>Сдал</button><button class="on" aria-pressed="true">Планирую</button></div>
+        <div class="col" style="gap: 2px"><label class="xs mu" for="e4" style="text-align: center">Ожидаю</label><input class="score" id="e4" value="104" inputmode="numeric" aria-invalid="true" style="border: 2px solid var(--er)"></div>
+      </div>
+      <p class="hint err"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>Балл должен быть от 0 до 100</p>
+    </div>
+    <button class="btn btn-o w100"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Добавить предмет</button>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-p" href="#" style="flex: 1.6">Далее</a></footer>
+</div>
+
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none"><div class="rw g4"><a class="ib" href="M01-Home.dc.html" aria-label="Закрыть анкету"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Шаг 4 из 8</span><a class="btn btn-g btn-sm" href="#">Пропустить</a></div><div class="prog" role="progressbar" aria-label="Прогресс анкеты" aria-valuemin="0" aria-valuemax="8" aria-valuenow="4" style="margin: 0 8px"><div style="width: 50.0%"></div></div></header>
+  <main class="scr col g12" style="padding-top: 12px">
+    <h1 class="t1">Средний балл аттестата</h1>
+    <p class="b mu">Если аттестата ещё нет — возьми средний по четвертным.</p>
+    <div class="card col g16" style="align-items: center; padding: 28px 16px 20px">
+      <p class="num" style="margin: 0; font-size: 60px; font-weight: 750; letter-spacing: -.02em; line-height: 1">4,6</p>
+      <label class="sm mu" for="gpa4">Средний балл, от 3,0 до 5,0</label>
+      <div style="width: 100%; position: relative; height: 44px; display: flex; align-items: center">
+        <div style="height: 6px; border-radius: 3px; background: var(--sf2); width: 100%"></div>
+        <div style="position: absolute; left: 0; height: 6px; border-radius: 3px; background: var(--ac); width: 80%"></div>
+        <div style="position: absolute; left: calc(80% - 14px); width: 28px; height: 28px; border-radius: 50%; background: var(--sf); border: 3px solid var(--ac); box-shadow: 0 2px 6px rgba(0,0,0,.2)"></div>
+      </div>
+      <div class="rw sb w100 xs mu num"><span>3,0</span><span>3,5</span><span>4,0</span><span>4,5</span><span>5,0</span></div>
+    </div>
+    <div class="rw g8"><button class="btn btn-s btn-sm f1" aria-label="Уменьшить на 0,1">−0,1</button><button class="btn btn-s btn-sm f1" aria-label="Увеличить на 0,1">+0,1</button></div>
+    <p class="sm mu">Для колледжей это главный показатель при поступлении.</p>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-p" href="#" style="flex: 1.6">Далее</a></footer>
+</div>
+
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none"><div class="rw g4"><a class="ib" href="M01-Home.dc.html" aria-label="Закрыть анкету"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Шаг 5 из 8</span><a class="btn btn-g btn-sm" href="#">Пропустить</a></div><div class="prog" role="progressbar" aria-label="Прогресс анкеты" aria-valuemin="0" aria-valuemax="8" aria-valuenow="5" style="margin: 0 8px"><div style="width: 62.5%"></div></div></header>
+  <main class="scr col g12" style="padding-top: 12px">
+    <h1 class="t1">Есть достижения?</h1>
+    <p class="b mu">Некоторые вузы дают за них дополнительные баллы.</p>
+    <div class="col g8">
+      <button class="opt on" role="checkbox" aria-checked="true"><span class="cbx"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="col g4 f1"><span>Золотой значок ГТО</span><span class="xs mu" style="font-weight: 400">Часто +2…5 баллов</span></span></button>
+      <button class="opt" role="checkbox" aria-checked="false"><span class="cbx"></span>Аттестат с отличием</button>
+      <button class="opt" role="checkbox" aria-checked="false"><span class="cbx"></span><span class="col g4 f1"><span>Призёр или победитель олимпиады</span><span class="xs mu" style="font-weight: 400">Перечневой или региональной</span></span></button>
+      <button class="opt on" role="checkbox" aria-checked="true"><span class="cbx"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Волонтёрство</button>
+      <button class="opt" role="checkbox" aria-checked="false"><span class="cbx"></span>Итоговое сочинение с отметкой</button>
+      <button class="opt" role="checkbox" aria-checked="false"><span class="cbx"></span>Ничего из этого</button>
+    </div>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-p" href="#" style="flex: 1.6">Далее</a></footer>
+</div>
+
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none"><div class="rw g4"><a class="ib" href="M01-Home.dc.html" aria-label="Закрыть анкету"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Шаг 6 из 8</span><a class="btn btn-g btn-sm" href="#">Пропустить</a></div><div class="prog" role="progressbar" aria-label="Прогресс анкеты" aria-valuemin="0" aria-valuemax="8" aria-valuenow="6" style="margin: 0 8px"><div style="width: 75.0%"></div></div></header>
+  <main class="scr col g12" style="padding-top: 12px">
+    <h1 class="t1">Что тебе интересно?</h1>
+    <p class="b mu">Выбери сколько хочешь.</p>
+    <div class="rw g8 wrap" role="group" aria-label="Сферы интересов">
+      <button class="chip on" aria-pressed="true"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>IT</button>
+      <button class="chip">Медицина</button>
+      <button class="chip on" aria-pressed="true"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Инженерия</button>
+      <button class="chip">Педагогика</button>
+      <button class="chip">Экономика</button>
+      <button class="chip">Творчество</button>
+      <button class="chip">Право</button>
+      <button class="chip">Биология и экология</button>
+      <button class="chip">Языки</button>
+      <button class="chip">Спорт</button>
+      <button class="chip">Медиа</button>
+      <button class="chip">Сервис и туризм</button>
+    </div>
+    <a class="card rw g12" href="M04-Test.dc.html" style="text-decoration: none; color: inherit; margin-top: 4px">
+      <span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg></span>
+      <span class="col g4 f1"><span class="t3" style="font-size: 15.5px">Не уверен?</span><span class="sm mu">Короткий тест склонностей, 2 минуты</span></span>
+      <svg class="i mu" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+    </a>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-p" href="#" style="flex: 1.6">Далее</a></footer>
+</div>
+
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none"><div class="rw g4"><a class="ib" href="M01-Home.dc.html" aria-label="Закрыть анкету"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Шаг 7 из 8</span><a class="btn btn-g btn-sm" href="#">Пропустить</a></div><div class="prog" role="progressbar" aria-label="Прогресс анкеты" aria-valuemin="0" aria-valuemax="8" aria-valuenow="7" style="margin: 0 8px"><div style="width: 87.5%"></div></div></header>
+  <main class="scr col g16" style="padding-top: 12px">
+    <h1 class="t1">Что для тебя важно?</h1>
+    <div class="card col" style="padding: 4px 16px">
+      <div class="swrow"><span class="b f1" id="p1">Только бюджетные места</span><button class="sw on" role="switch" aria-checked="true" aria-labelledby="p1"></button></div>
+      <hr class="hr">
+      <div class="swrow"><span class="b f1" id="p2">Нужно общежитие</span><button class="sw" role="switch" aria-checked="false" aria-labelledby="p2"></button></div>
+    </div>
+    <div class="fld">
+      <span class="lbl" id="p3">Форма обучения</span>
+      <div class="seg" role="group" aria-labelledby="p3"><button class="on" aria-pressed="true">Очная</button><button>Очно-заочная</button><button>Любая</button></div>
+    </div>
+    <div class="fld">
+      <label class="lbl" for="p4">Если платно — не дороже</label>
+      <div class="inp"><input id="p4" value="150 000" style="border: 0; outline: 0; background: none; font: inherit; color: inherit; flex: 1; min-width: 0"><span class="mu sm">₽ в год</span></div>
+      <span class="hint">Оставь пустым, если не важно</span>
+    </div>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-p" href="#" style="flex: 1.6">Далее</a></footer>
+</div>
+
+<div class="ph">
+  <header class="col g8" style="padding: 4px 8px 8px; flex: none"><div class="rw g4"><a class="ib" href="M01-Home.dc.html" aria-label="Закрыть анкету"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a><span class="f1 sm mu num" style="text-align: center">Шаг 8 из 8</span><a class="btn btn-g btn-sm" href="#">Пропустить</a></div><div class="prog" role="progressbar" aria-label="Прогресс анкеты" aria-valuemin="0" aria-valuemax="8" aria-valuenow="8" style="margin: 0 8px"><div style="width: 100.0%"></div></div></header>
+  <main class="scr col g12" style="padding-top: 12px">
+    <h1 class="t1">Готов переехать?</h1>
+    <p class="b mu">Покажем программы в этих пределах.</p>
+    <div class="col g8" role="radiogroup" aria-label="Готовность к переезду">
+      <button class="opt" role="radio" aria-checked="false"><span class="rad"></span><span class="col g4 f1"><span>Только мой город</span><span class="xs mu" style="font-weight: 400">Калуга</span></span></button>
+      <button class="opt on" role="radio" aria-checked="true"><span class="rad"></span><span class="col g4 f1"><span>Мой регион</span><span class="xs mu" style="font-weight: 400">Калужская область</span></span></button>
+      <button class="opt" role="radio" aria-checked="false"><span class="rad"></span><span class="col g4 f1"><span>Соседние регионы</span><span class="xs mu" style="font-weight: 400">Тульская, Московская, Брянская, Смоленская, Орловская</span></span></button>
+      <button class="opt" role="radio" aria-checked="false"><span class="rad"></span>Вся Россия</button>
+    </div>
+    <p class="sm mu rw g6" style="margin-top: 4px"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Ответы сохраняются только в твоём браузере</p>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Назад</a><a class="btn btn-p" href="#" style="flex: 1.6">Показать программы</a></footer>
+</div>
+
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3160,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() { return { themes: [{ cls: 'th-l' }, { cls: 'th-d' }] }; }
+}
+</script>
+</body>
+</html>

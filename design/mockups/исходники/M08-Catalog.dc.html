@@ -1,0 +1,105 @@
+<!-- title=Каталог; w=2360; h=1520 -->
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Каталог</span></header>
+  <div class="col g8" style="padding: 0 16px 8px; flex: none">
+    <label class="inp" for="cs1" style="cursor: text">@ic(search,mu)<input id="cs1" placeholder="Вуз, колледж или профессия" style="border: 0; outline: 0; background: none; font: inherit; color: inherit; flex: 1; min-width: 0"></label>
+    <div class="rw g8" role="radiogroup" aria-label="Область поиска" style="overflow-x: auto; margin: 0 -16px; padding: 0 16px">
+      <button class="chip on" role="radio" aria-checked="true">@ic(check,i16)Только мой регион</button>
+      <button class="chip" role="radio" aria-checked="false">Мой регион и соседние</button>
+      <button class="chip" role="radio" aria-checked="false">Вся Россия</button>
+    </div>
+    <div class="rw sb"><p class="sm mu num">23 заведения</p><a class="btn btn-s btn-sm" href="#">@ic(sliders)Фильтры<span class="cnt">2</span></a></div>
+  </div>
+  <main class="scr col g8" style="padding-top: 0">
+    @icard(kgu)
+    @icard(bmstu)
+    @icard(iate)
+    @icard(ktep)
+  </main>
+  @nav(catalog)
+</div>
+
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Каталог</span></header>
+  <div class="col g8" style="padding: 0 16px; flex: none"><div class="inp">@ic(search,mu)<span class="mu">Вуз, колледж или профессия</span></div></div>
+  <div class="scrim"></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="fh">
+    <div class="grab"></div>
+    <div class="rw" style="padding: 4px 8px 4px 20px"><h2 id="fh" class="t3 f1">Фильтры</h2><button class="btn btn-g btn-sm">Сбросить</button></div>
+    <div class="col g16" style="padding: 4px 20px 16px; overflow-y: auto">
+      <div class="fld"><span class="lbl">Тип</span><div class="rw g8 wrap"><button class="chip on" aria-pressed="true">@ic(check,i16)Вуз</button><button class="chip">Филиал</button><button class="chip">Колледж</button></div></div>
+      <div class="fld"><span class="lbl">Поступление после</span><div class="seg"><button>9 класса</button><button class="on" aria-pressed="true">11 класса</button><button>Не важно</button></div></div>
+      <div class="fld"><label class="lbl" for="fr">Регион</label><div class="inp" id="fr"><span class="f1">Калужская область</span>@ic(down,mu)</div></div>
+      <div class="fld"><span class="lbl">Направление</span><div class="rw g8 wrap"><button class="chip on" aria-pressed="true">@ic(check,i16)IT</button><button class="chip">Инженерия</button><button class="chip">Медицина</button><button class="chip">Ещё 9</button></div></div>
+      <div class="fld"><span class="lbl">Предметы ЕГЭ</span><div class="rw g8 wrap"><button class="chip">Мои экзамены</button><button class="chip">Выбрать</button></div></div>
+      <div class="card" style="padding: 0 14px; box-shadow: none">
+        <div class="swrow"><span class="b f1" id="f1">Есть бюджетные места</span><button class="sw on" role="switch" aria-checked="true" aria-labelledby="f1"></button></div>
+        <hr class="hr">
+        <div class="swrow"><span class="b f1" id="f2">Есть общежитие</span><button class="sw" role="switch" aria-checked="false" aria-labelledby="f2"></button></div>
+      </div>
+    </div>
+    <div class="foot" style="background: var(--sf)"><a class="btn btn-p w100" href="#">Показать 12 заведений</a></div>
+  </section>
+</div>
+
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Каталог</span></header>
+  <div class="col g8" style="padding: 0 16px 8px; flex: none">
+    <div class="inp">@ic(search,mu)<span class="mu">Вуз, колледж или профессия</span></div>
+    <div class="rw g8"><div class="sk" style="height: 44px; width: 170px; border-radius: 22px"></div><div class="sk" style="height: 44px; width: 150px; border-radius: 22px"></div></div>
+  </div>
+  <main class="scr col g8" style="padding-top: 0" aria-busy="true" aria-label="Загружаем каталог">
+    <div class="card col g12"><div class="rw g12"><div class="sk" style="width: 40px; height: 40px; border-radius: 12px"></div><div class="col g8 f1"><div class="sk" style="height: 16px; width: 90%"></div><div class="sk" style="height: 16px; width: 60%"></div><div class="sk" style="height: 11px; width: 40%"></div></div></div><div class="rw g6"><div class="sk" style="height: 26px; width: 120px"></div><div class="sk" style="height: 26px; width: 90px"></div></div></div>
+    <div class="card col g12"><div class="rw g12"><div class="sk" style="width: 40px; height: 40px; border-radius: 12px"></div><div class="col g8 f1"><div class="sk" style="height: 16px; width: 80%"></div><div class="sk" style="height: 11px; width: 45%"></div></div></div><div class="rw g6"><div class="sk" style="height: 26px; width: 110px"></div><div class="sk" style="height: 26px; width: 80px"></div></div></div>
+    <div class="card col g12"><div class="rw g12"><div class="sk" style="width: 40px; height: 40px; border-radius: 12px"></div><div class="col g8 f1"><div class="sk" style="height: 16px; width: 95%"></div><div class="sk" style="height: 16px; width: 50%"></div><div class="sk" style="height: 11px; width: 35%"></div></div></div><div class="rw g6"><div class="sk" style="height: 26px; width: 130px"></div><div class="sk" style="height: 26px; width: 70px"></div></div></div>
+    <div class="card col g12"><div class="rw g12"><div class="sk" style="width: 40px; height: 40px; border-radius: 12px"></div><div class="col g8 f1"><div class="sk" style="height: 16px; width: 70%"></div><div class="sk" style="height: 11px; width: 40%"></div></div></div></div>
+  </main>
+  @nav(catalog)
+</div>
+
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Каталог</span></header>
+  <div class="col g8" style="padding: 0 16px 8px; flex: none">
+    <div class="inp foc">@ic(search,mu)<span class="f1">ветеринар</span><button class="ib" aria-label="Очистить поиск" style="margin-right: -10px">@ic(x,mu)</button></div>
+    <div class="rw sb"><p class="sm mu">Только мой регион</p><a class="btn btn-s btn-sm" href="#">@ic(sliders)Фильтры<span class="cnt">2</span></a></div>
+  </div>
+  <main class="scr col g12" style="align-items: center; text-align: center; padding-top: 32px">
+    <span class="oic" style="width: 64px; height: 64px; border-radius: 20px">@ic(search,i24)</span>
+    <h2 class="t2">Ничего не нашлось</h2>
+    <p class="b mu">В Калужской области нет программ по запросу «ветеринар» с такими фильтрами.</p>
+    <div class="col g8 w100" style="margin-top: 8px">
+      <a class="btn btn-p w100" href="#">Искать в соседних регионах</a>
+      <a class="btn btn-o w100" href="#">Сбросить фильтры</a>
+    </div>
+  </main>
+  @nav(catalog)
+</div>
+
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Каталог</span></header>
+  <main class="scr col g12" style="align-items: center; text-align: center; padding-top: 96px">
+    <span class="oic" style="width: 64px; height: 64px; border-radius: 20px; color: var(--er); background: var(--er-bg)">@ic(alert,i24)</span>
+    <h2 class="t2">Не получилось загрузить</h2>
+    <p class="b mu">Что-то сломалось на нашей стороне. Попробуй ещё раз через минуту.</p>
+    <a class="btn btn-p" href="#" style="margin-top: 8px">@ic(refresh)Повторить</a>
+    <p class="xs mu">Код ошибки: 503</p>
+  </main>
+  @nav(catalog)
+</div>
+
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Каталог</span></header>
+  <div role="status" class="rw g8" style="margin: 0 16px 8px; padding: 10px 12px; border-radius: 14px; background: var(--sf2); font-size: 13.5px; flex: none">@ic(wifioff)<span class="f1"><b>Нет соединения.</b> Показываем то, что уже загружено.</span></div>
+  <main class="scr col g8" style="padding-top: 0">
+    <div class="col g8">
+      @icard(kgu)
+      @icard(bmstu)
+    </div>
+    <div class="card2 col g8" style="align-items: center; text-align: center; padding: 20px">
+      @ic(wifioff,i24)
+      <p class="t3" style="font-size: 15.5px">Остальное загрузим, когда появится интернет</p>
+      <a class="btn btn-s btn-sm" href="#">Проверить снова</a>
+    </div>
+  </main>
+  @nav(catalog)
+</div>

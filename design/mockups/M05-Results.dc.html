@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Результаты подбора</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pr.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board" style="width: 760px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="row {{t.cls}}">
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Подбор</span><a class="ib" href="M03-Wizard.dc.html" aria-label="Изменить ответы анкеты"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></a></header>
+  <main class="scr col g12">
+    <p class="sm mu">12 программ · Калуга и Калужская обл.</p>
+    <div class="seg" role="group" aria-label="Порядок"><button class="on" aria-pressed="true">По шансу</button><button>По близости</button><button>По интересам</button></div>
+    <article class="card col g12"><div class="col g4"><a class="t3" href="M07-Program.dc.html" style="color: inherit; text-decoration: none">Прикладная информатика</a><p class="xs mu num">09.03.03 · КГУ им. Циолковского</p></div><div class="rw g6 wrap"><span class="tag tag-a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Калуга · в твоём городе</span><span class="tag num">25 бюджетных</span></div><div class="rw g12"><svg width="104" height="40" viewBox="0 0 104 40" role="img" aria-label="Проходной по годам: 196, 203, 207, 212, 215. Твой: 234" style="flex: none"><line x1="2" x2="102" y1="6.8" y2="6.8" class="c-you" stroke-width="1"/><polyline points="6,33.2 28,28.3 50,25.6 72,22.1 94,20.0" class="spark"/><circle cx="94" cy="20.0" r="3.5" class="c-dot" stroke-width="2"/></svg><p class="xs mu num f1">Проходной 2026: 215 (2025: 212)<br>Твоя сумма: <b style="color: var(--tx)">234</b></p></div><div class="col g6"><p class="why"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Есть все нужные экзамены</p><p class="why"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Подходит к интересу: IT</p></div><div class="col g6"><span class="ch ch-hi" style="align-self: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>Высокий шанс</span><p class="disc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Оценка по данным прошлых лет, а не гарантия</p></div><div class="rw g8"><a class="btn btn-o btn-sm f1" href="M07-Program.dc.html">Подробнее</a><a class="btn btn-p btn-sm f1" href="M10-Compare.dc.html" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>В сравнении</a></div></article>
+    <article class="card col g12"><div class="col g4"><a class="t3" href="M07-Program.dc.html" style="color: inherit; text-decoration: none">Информатика и вычислительная техника</a><p class="xs mu num">09.03.01 · Калужский филиал МГТУ им. Баумана</p></div><div class="rw g6 wrap"><span class="tag tag-a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Калуга · в твоём городе</span><span class="tag num">45 бюджетных</span></div><div class="rw g12"><svg width="104" height="40" viewBox="0 0 104 40" role="img" aria-label="Проходной по годам: 221, 228, 232, 236, 239. Твой: 234" style="flex: none"><line x1="2" x2="102" y1="15.1" y2="15.1" class="c-you" stroke-width="1"/><polyline points="6,31.1 28,22.5 50,17.5 72,12.6 94,8.9" class="spark"/><circle cx="94" cy="8.9" r="3.5" class="c-dot" stroke-width="2"/></svg><p class="xs mu num f1">Проходной 2026: 239 (2025: 236)<br>Твоя сумма: <b style="color: var(--tx)">234</b></p></div><div class="col g6"><p class="why"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Есть все нужные экзамены</p><p class="why"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Подходит к интересу: IT</p><p class="why"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Много бюджетных мест</p></div><div class="col g6"><span class="ch ch-md" style="align-self: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>Средний шанс</span><p class="disc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Оценка по данным прошлых лет, а не гарантия</p></div><div class="rw g8"><a class="btn btn-o btn-sm f1" href="M07-Program.dc.html">Подробнее</a><a class="btn btn-p btn-sm f1" href="M10-Compare.dc.html" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>В сравнении</a></div></article>
+    <article class="card col g12"><div class="col g4"><a class="t3" href="M07-Program.dc.html" style="color: inherit; text-decoration: none">Информационные системы и технологии</a><p class="xs mu num">09.03.02 · ИАТЭ НИЯУ МИФИ</p></div><div class="rw g6 wrap"><span class="tag tag-a"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Обнинск · в твоём регионе</span><span class="tag num">30 бюджетных</span></div><div class="rw g12"><svg width="104" height="40" viewBox="0 0 104 40" role="img" aria-label="Проходной по годам: 228, 236, 241, 247, 251. Твой: 234" style="flex: none"><line x1="2" x2="102" y1="25.7" y2="25.7" class="c-you" stroke-width="1"/><polyline points="6,31.9 28,23.6 50,18.5 72,12.3 94,8.1" class="spark"/><circle cx="94" cy="8.1" r="3.5" class="c-dot" stroke-width="2"/></svg><p class="xs mu num f1">Проходной 2026: 251 (2025: 247)<br>Твоя сумма: <b style="color: var(--tx)">234</b></p></div><div class="col g6"><p class="why"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Есть все нужные экзамены</p><p class="why"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Подходит к интересу: IT</p></div><div class="col g6"><span class="ch ch-lo" style="align-self: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg>Низкий шанс</span><p class="disc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>Оценка по данным прошлых лет, а не гарантия</p></div><div class="rw g8"><a class="btn btn-o btn-sm f1" href="M07-Program.dc.html">Подробнее</a><a class="btn btn-s btn-sm f1" href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>В сравнение</a></div></article>
+  </main>
+  <div class="cmpbar"><span class="f1 num">В сравнении: 2 из 3</span><a class="btn" href="M10-Compare.dc.html">Сравнить</a></div>
+  <nav class="nav" aria-label="Основная навигация"><a href="M05-Results.dc.html" class="on" aria-current="page"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg></span>Подбор</a><a href="M08-Catalog.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>Каталог</a><a href="M11-Map.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span>Карта</a><a href="M10-Compare.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>Сравнение</a><a href="M12-Profile.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Профиль</a></nav>
+</div>
+
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Подбор</span><a class="ib" href="M03-Wizard.dc.html" aria-label="Изменить ответы анкеты"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></a></header>
+  <main class="scr col g16">
+    <div class="rw g6 wrap" aria-label="Твои условия">
+      <span class="tag" style="height: 32px">Только Калуга</span><span class="tag" style="height: 32px">Только бюджет</span><span class="tag" style="height: 32px">Энергетика</span><span class="tag" style="height: 32px">Вуз</span>
+    </div>
+    <div class="col g12" style="align-items: center; text-align: center; padding: 20px 8px 4px">
+      <svg width="120" height="88" viewBox="0 0 120 88" aria-hidden="true">
+        <rect x="8" y="16" width="104" height="64" rx="16" class="f-acs"/>
+        <circle cx="52" cy="44" r="18" class="f-sf s-ac" stroke-width="3"/><path d="m65 57 14 14" class="s-ac" stroke-width="4" stroke-linecap="round"/>
+        <path d="M46 44h12" class="s-ac" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <h1 class="t2">По этим условиям пусто</h1>
+      <p class="b mu">В Калуге нет бюджетных программ вузов по энергетике. Рядом они есть — расширь поиск, если хочешь.</p>
+    </div>
+    <div class="col g8">
+      <a class="opt" href="#" style="text-decoration: none"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><span class="col g4 f1"><span>Вся Калужская область</span><span class="sm acc" style="font-weight: 650">+6 программ в Обнинске</span></span><svg class="i acc" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></a>
+      <a class="opt" href="#" style="text-decoration: none"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span><span class="col g4 f1"><span>Добавить соседние регионы</span><span class="sm acc" style="font-weight: 650">+14 программ</span></span><svg class="i acc" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></a>
+      <a class="opt" href="#" style="text-decoration: none"><span class="oic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg></span><span class="col g4 f1"><span>Добавить колледжи</span><span class="sm acc" style="font-weight: 650">+3 программы в Калуге</span></span><svg class="i acc" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></a>
+    </div>
+    <a class="lnk" href="M03-Wizard.dc.html" style="align-self: center">Изменить ответы анкеты</a>
+  </main>
+  <nav class="nav" aria-label="Основная навигация"><a href="M05-Results.dc.html" class="on" aria-current="page"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg></span>Подбор</a><a href="M08-Catalog.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>Каталог</a><a href="M11-Map.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span>Карта</a><a href="M10-Compare.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>Сравнение</a><a href="M12-Profile.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Профиль</a></nav>
+</div>
+
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() { return { themes: [{ cls: 'th-l' }, { cls: 'th-d' }] }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!-- title=Определение города; w=1160; h=1520 -->
+<div class="ph">
+  <header class="bar"><a class="ib" href="M01-Home.dc.html" aria-label="Назад">@ic(back,i24)</a><span class="ttl">Твой город</span></header>
+  <main class="scr col g16">
+    <h1 class="t1">Где ты живёшь?</h1>
+    <p class="b mu">Так мы покажем вузы и колледжи рядом. Город можно поменять в любой момент.</p>
+    <div class="card2 rw g12" style="align-items: flex-start">@ic(lock,acc)<div class="col g6 f1"><p class="sm" style="font-weight: 650">Геопозиция — только по кнопке</p><p class="sm mu">Мы спросим разрешение, когда нажмёшь «Определить». Узнаем по ней город и сразу забудем координаты: они нигде не сохраняются.</p></div></div>
+    <div class="col g8" style="margin-top: 4px">
+      <a class="btn btn-p w100" href="#">@ic(locate)Определить автоматически</a>
+      <a class="btn btn-o w100" href="#">@ic(search)Выбрать город вручную</a>
+      <a class="btn btn-g w100" href="M03-Wizard.dc.html">Пропустить</a>
+    </div>
+    <p class="xs mu" style="text-align: center">Без города покажем программы по всей России</p>
+  </main>
+</div>
+
+<div class="ph">
+  <header class="bar"><a class="ib" href="M01-Home.dc.html" aria-label="Назад">@ic(back,i24)</a><span class="ttl">Выбери город</span></header>
+  <main class="scr col g12">
+    <div class="fld">
+      <label class="lbl" for="q2">Город или посёлок</label>
+      <div class="inp foc">@ic(search,mu)<span class="f1">Ка<span style="display: inline-block; width: 2px; height: 20px; background: var(--ac); vertical-align: middle"></span></span><button class="ib" aria-label="Очистить" style="width: 44px; height: 44px; margin-right: -10px">@ic(x,mu)</button></div>
+    </div>
+    <div class="sug" role="listbox" aria-label="Подсказки">
+      <a class="hl" href="#" role="option" aria-selected="true"><span class="b"><b>Ка</b>луга</span><span class="xs mu">Калужская область</span></a>
+      <a href="#" role="option"><span class="b"><b>Ка</b>зань</span><span class="xs mu">Республика Татарстан</span></a>
+      <a href="#" role="option"><span class="b"><b>Ка</b>лининград</span><span class="xs mu">Калининградская область</span></a>
+      <a href="#" role="option"><span class="b"><b>Ка</b>мышин</span><span class="xs mu">Волгоградская область</span></a>
+      <a href="#" role="option" style="border-bottom: 0"><span class="b"><b>Ка</b>шира</span><span class="xs mu">Московская область</span></a>
+    </div>
+    <p class="ov" style="margin-top: 8px">Часто выбирают рядом</p>
+    <div class="rw g8 wrap"><button class="chip">Калуга</button><button class="chip">Обнинск</button><button class="chip">Людиново</button><button class="chip">Малоярославец</button></div>
+  </main>
+</div>
+
+<div class="ph">
+  <header class="bar"><a class="ib" href="M01-Home.dc.html" aria-label="Назад">@ic(back,i24)</a><span class="ttl">Твой город</span></header>
+  <main class="scr col g16">
+    <h1 class="t1">Это твой город?</h1>
+    <div class="card col g12">
+      <div class="rw g12">
+        <span class="oic">@ic(pin)</span>
+        <div class="col g4 f1"><p class="ov">Твой город</p><p class="t3">Калуга, <span class="mu" style="font-weight: 500">Калужская обл.</span></p></div>
+        <a class="lnk" href="#" style="font-size: 14px">изменить</a>
+      </div>
+      <div class="card2 rw g8" style="align-items: flex-start; padding: 10px 12px"><span class="tag" style="background: var(--sf)">примерно</span><p class="xs mu f1">Определили неточно — по сети, а не по GPS. Если ты в другом месте, выбери город вручную.</p></div>
+    </div>
+    <div class="card col g8">
+      <p class="sm" style="font-weight: 650">Что рядом с Калугой</p>
+      <div class="rw sb sm"><span class="mu">В городе</span><b class="num">14 заведений</b></div>
+      <div class="rw sb sm"><span class="mu">В Калужской области</span><b class="num">23</b></div>
+      <div class="rw sb sm"><span class="mu">В соседних регионах</span><b class="num">180+</b></div>
+    </div>
+    <p class="xs mu rw g6">@ic(check,i16)Координаты уже удалены. Сохранили только название города — в твоём браузере.</p>
+  </main>
+  <footer class="foot"><a class="btn btn-o" href="#" style="flex: 1">Изменить</a><a class="btn btn-p" href="M03-Wizard.dc.html" style="flex: 1.6">Всё верно</a></footer>
+</div>

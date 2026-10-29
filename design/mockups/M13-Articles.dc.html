@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Статьи</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pr.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="board" style="width: 760px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="row {{t.cls}}">
+<div class="ph">
+  <header class="bar"><a class="ib" href="M01-Home.dc.html" aria-label="Назад"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a><span class="ttl">Статьи</span></header>
+  <main class="scr col g12">
+    <h1 class="t1">Как не ошибиться с выбором</h1>
+    <p class="b mu">Коротко и по делу — о баллах, экзаменах и том, как выбирать.</p>
+    <a class="card col g8" href="#" style="text-decoration: none; color: inherit">
+      <p class="t3">Что такое проходной балл и почему он меняется</p>
+      <p class="sm mu">Это не порог, а балл последнего поступившего. Разбираемся, от чего он зависит.</p>
+      <p class="xs mu rw g4"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>5 мин чтения</p>
+    </a>
+    <a class="card col g8" href="#" style="text-decoration: none; color: inherit">
+      <p class="t3">Колледж после 9 класса: плюсы и минусы</p>
+      <p class="sm mu">Профессия раньше, а вуз — потом, если захочется. Честно о том, что теряешь и что получаешь.</p>
+      <p class="xs mu rw g4"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>4 мин чтения</p>
+    </a>
+    <a class="card col g8" href="#" style="text-decoration: none; color: inherit">
+      <p class="t3">Как выбрать ЕГЭ, чтобы не закрыть себе двери</p>
+      <p class="sm mu">Какие сочетания предметов открывают больше программ.</p>
+      <p class="xs mu rw g4"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>6 мин чтения</p>
+    </a>
+    <a class="card col g8" href="#" style="text-decoration: none; color: inherit">
+      <p class="t3">Бюджет, целевое, платное: в чём разница</p>
+      <p class="sm mu">Три способа учиться и что каждый из них требует.</p>
+      <p class="xs mu rw g4"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>5 мин чтения</p>
+    </a>
+  </main>
+  <nav class="nav" aria-label="Основная навигация"><a href="M05-Results.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg></span>Подбор</a><a href="M08-Catalog.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>Каталог</a><a href="M11-Map.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></span>Карта</a><a href="M10-Compare.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="m2 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>Сравнение</a><a href="M12-Profile.dc.html"><span class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Профиль</a></nav>
+</div>
+
+<div class="ph">
+  <header class="bar"><a class="ib" href="#" aria-label="Назад к статьям"><svg class="i i24" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a><span class="ttl"></span><button class="ib" aria-label="Поделиться"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button></header>
+  <main class="scr col g16">
+    <article class="col g12">
+      <p class="xs mu rw g4"><svg class="i i16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>5 мин чтения</p>
+      <h1 class="t1">Что такое проходной балл и почему он меняется</h1>
+      <p class="b">Проходной балл — это сумма баллов последнего человека, которого взяли на бюджет. Заранее его никто не знает: он появляется, когда приём уже закончился.</p>
+      <h2 class="t3">От чего он зависит</h2>
+      <ul class="b col g8" style="margin: 0; padding-left: 20px">
+        <li>Сколько бюджетных мест в этом году.</li>
+        <li>Сколько людей подали документы и с какими баллами.</li>
+        <li>Куда ещё подавали те, у кого баллы выше.</li>
+      </ul>
+      <div class="card2 rw g8" style="align-items: flex-start"><svg class="i acc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><p class="sm f1">Поэтому мы показываем баллы за несколько лет: так видно, растёт он или скачет.</p></div>
+      <h2 class="t3">Что с этим делать</h2>
+      <p class="b">Подавай на несколько программ: одну-две «с запасом» и одну, где твои баллы около проходного. Выбор за тобой.</p>
+    </article>
+  </main>
+</div>
+
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() { return { themes: [{ cls: 'th-l' }, { cls: 'th-d' }] }; }
+}
+</script>
+</body>
+</html>

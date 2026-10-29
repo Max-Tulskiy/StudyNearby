@@ -1,0 +1,53 @@
+<!-- title=Профиль; w=760; h=1520 -->
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Профиль</span></header>
+  <main class="scr col g20">
+    <section class="col g8">
+      <h2 class="ov" id="thh">Тема</h2>
+      <div role="radiogroup" aria-labelledby="thh" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><button class="opt on" role="radio" aria-checked="true" style="flex-direction: column; justify-content: center; gap: 6px; min-height: 76px; padding: 9px 5px; text-align: center; font-size: 14px">@ic(monitor,acc)Как в системе</button><button class="opt" role="radio" aria-checked="false" style="flex-direction: column; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; text-align: center; font-size: 14px">@ic(sun)Светлая</button><button class="opt" role="radio" aria-checked="false" style="flex-direction: column; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; text-align: center; font-size: 14px">@ic(moon)Тёмная</button></div>
+    </section>
+    <section class="col g8">
+      <div class="rw sb"><h2 class="ov">Мои данные</h2><a class="lnk" href="M03-Wizard.dc.html" style="font-size: 14px">@ic(edit,i16)Изменить</a></div>
+      <div class="card col" style="padding: 4px 16px">
+        <div class="swrow sm"><span class="mu f1">Класс</span><b>11 класс</b></div><hr class="hr">
+        <div class="swrow sm"><span class="mu f1">Город</span><b>Калуга</b></div><hr class="hr">
+        <div class="swrow sm"><span class="mu f1">Аттестат</span><b class="num">4,6</b></div><hr class="hr">
+        <div class="col g8" style="padding: 12px 0">
+          <span class="sm mu">ЕГЭ</span>
+          <div class="rw sb sm"><span>Русский язык</span><span class="num"><b>82</b> <span class="mu">· планирую</span></span></div>
+          <div class="rw sb sm"><span>Математика (профиль)</span><span class="num"><b>74</b> <span class="mu">· планирую</span></span></div>
+          <div class="rw sb sm"><span>Информатика</span><span class="num"><b>78</b> <span class="mu">· сдал</span></span></div>
+          <div class="rw sb sm"><span>Физика</span><span class="num"><b>36</b> <span class="mu">· планирую</span></span></div>
+        </div>
+        <hr class="hr">
+        <div class="col g8" style="padding: 12px 0"><span class="sm mu">Интересы</span><div class="rw g6 wrap"><span class="tag">IT</span><span class="tag">Инженерия</span></div></div>
+      </div>
+      <p class="xs mu rw g6">@ic(lock,i16)Хранится только в этом браузере</p>
+    </section>
+    <section class="col g8">
+      <a class="card rw g12" href="M14-Privacy.dc.html" style="text-decoration: none; color: inherit; padding: 12px 16px">@ic(shield,acc)<span class="b f1">Конфиденциальность</span>@ic(right,mu)</a>
+      <a class="card rw g12" href="M13-Articles.dc.html" style="text-decoration: none; color: inherit; padding: 12px 16px">@ic(book,acc)<span class="b f1">Статьи о выборе</span>@ic(right,mu)</a>
+    </section>
+    <button class="btn btn-do w100">@ic(trash)Удалить мои данные</button>
+  </main>
+  @nav(profile)
+</div>
+
+<div class="ph">
+  <header class="bar" style="padding: 0 8px 0 16px"><span class="ttl" style="font-size: 20px; font-weight: 750">Профиль</span></header>
+  <main class="scr col g20">
+    <section class="col g8"><h2 class="ov">Тема</h2><div class="seg"><button class="on">Как в системе</button><button>Светлая</button><button>Тёмная</button></div></section>
+    <section class="col g8"><h2 class="ov">Мои данные</h2><div class="card" style="height: 260px"></div></section>
+  </main>
+  @nav(profile)
+  <div class="scrim"></div>
+  <section class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dh" aria-describedby="dd">
+    <span class="oic" style="color: var(--er); background: var(--er-bg)">@ic(trash)</span>
+    <h2 id="dh" class="t2">Удалить твои данные?</h2>
+    <p id="dd" class="b mu">Сотрём из браузера баллы, ответы анкеты, город и список сравнения. Вернуть их не получится — придётся заполнить заново.</p>
+    <div class="col g8" style="margin-top: 4px">
+      <button class="btn btn-d w100">Удалить</button>
+      <button class="btn btn-s w100 fv">Отмена</button>
+    </div>
+  </section>
+</div>
