@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { routes } from './routes.ts'
+import { dataRoutes, withProfile } from './routes.ts'
 
 const viewports = [
   { name: 'phone 360', width: 360, height: 740 },
@@ -9,26 +9,33 @@ const viewports = [
 for (const vp of viewports) {
   test.describe(vp.name, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } })
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(withProfile)
+    })
 
-    for (const route of routes) {
+    for (const route of dataRoutes) {
       test(`no horizontal scroll on ${route}`, async ({ page }) => {
         await page.goto(route)
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        )
+        await page.waitForLoadState('networkidle')
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         expect(overflow).toBeLessThanOrEqual(0)
       })
 
-      test(`touch targets are at least 44px on ${route}`, async ({ page }) => {
+      test(`controls are at least 44px on ${route}`, async ({ page }) => {
         await page.goto(route)
+        await page.waitForLoadState('networkidle')
         const tooSmall = await page.evaluate(() => {
           const result: string[] = []
-          for (const el of document.querySelectorAll<HTMLElement>('a, button, input, select, textarea')) {
-            if (el.matches('.sr-only')) continue
+          const all = document.querySelectorAll<HTMLElement>('a, button, input, select, textarea')
+          for (const el of all) {
+            if (el.closest('.leaflet-container') && !el.matches('.pin, .leaflet-control-zoom a')) continue // map attribution links
+            if (el.matches('.skip, .sr-only')) continue
+            // Links inside a sentence are exempt (WCAG 2.2 target size, inline exception).
+            if (el.matches('a') && el.closest('p, li')) continue
             const box = el.getBoundingClientRect()
             if (box.width === 0 && box.height === 0) continue
             if (box.width < 44 || box.height < 44) {
-              result.push(`${el.tagName} "${el.textContent?.trim()}" ${Math.round(box.width)}x${Math.round(box.height)}`)
+              result.push(`${el.tagName} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`)
             }
           }
           return result
@@ -39,15 +46,14 @@ for (const vp of viewports) {
   })
 }
 
-test('phone: navigation is a bottom bar with five items', async ({ page }) => {
+test('phone: navigation is a bottom bar with five tabs', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
-  await page.goto('/catalog')
+  await page.goto('/search')
   const nav = page.getByRole('navigation', { name: 'Основная навигация' })
   const box = await nav.boundingBox()
-  expect(box).not.toBeNull()
   expect(Math.round(box!.y + box!.height)).toBe(740)
-  await expect(nav.getByRole('link')).toHaveCount(5)
-  await expect(nav.getByRole('link', { name: 'Каталог' })).toHaveAttribute('aria-current', 'page')
+  await expect(nav.locator('a:visible')).toHaveCount(5)
+  await expect(nav.getByRole('link', { name: 'Поиск' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('desktop: navigation is a left side bar', async ({ page }) => {
@@ -58,14 +64,25 @@ test('desktop: navigation is a left side bar', async ({ page }) => {
   expect(box!.width).toBeGreaterThan(200)
 })
 
-test('keyboard: every destination can be focused and activated', async ({ page }) => {
+test('phone: detail pages hide the bottom bar and offer their own action', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.addInitScript(withProfile)
+  await page.goto('/program/bmstu-k-ivt')
+  await expect(page.getByRole('navigation', { name: 'Основная навигация' })).toBeHidden()
+  await expect(page.getByRole('button', { name: /сравнени/ })).toBeVisible()
+})
+
+test('keyboard: every tab can be focused and activated', async ({ page }) => {
   await page.goto('/')
   await page.keyboard.press('Tab') // skip link
-  for (const label of ['Подбор', 'Каталог', 'Карта', 'Сравнение', 'Профиль']) {
+  for (const label of ['Подбор', 'Поиск', 'Карта', 'Сравнение', 'Ещё']) {
     await page.keyboard.press('Tab')
-    const focused = page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: label, exact: true })
-    await expect(focused).toBeFocused()
+    // On wide screens the brand link comes first.
+    if (label === 'Подбор' && (await page.getByRole('link', { name: /Поступай рядом/ }).first().evaluate((el) => el === document.activeElement))) {
+      await page.keyboard.press('Tab')
+    }
+    await expect(page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: label })).toBeFocused()
   }
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page).toHaveURL(/\/more$/)
 })

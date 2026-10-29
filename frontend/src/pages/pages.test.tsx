@@ -1,0 +1,331 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { compareStore } from '../state/compare'
+import { profileStore } from '../state/profile'
+import { answered, renderApp } from '../test/render'
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('navigation', () => {
+  it('has five tabs in Russian', () => {
+    renderApp('/')
+    const nav = screen.getByRole('navigation', { name: 'Основная навигация' })
+    const labels = within(nav).getAllByRole('link').map((a) => a.textContent?.trim()).filter((t) => t !== 'Поступай рядом')
+    expect(labels).toEqual(['Подбор', 'Поиск', 'Карта', 'Сравнение', 'Ещё'])
+  })
+
+  it('marks the current tab', () => {
+    renderApp('/search')
+    expect(screen.getByRole('link', { name: 'Поиск' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('shows the start screen before the questionnaire and results after it', async () => {
+    const first = renderApp('/')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('рядом с домом')
+    first.unmount()
+    renderApp('/', answered)
+    expect(await screen.findByText(/программ ·/)).toBeInTheDocument()
+  })
+})
+
+describe('questionnaire', () => {
+  it('rejects a score above 100 and accepts 78', async () => {
+    renderApp('/wizard', { status: 'g11', step: 2 })
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить предмет' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Русский язык' }))
+    const input = screen.getByLabelText('Ожидаю')
+    await userEvent.type(input, '105')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Балл должен быть от 0 до 100')
+    await userEvent.clear(input)
+    await userEvent.type(input, '78')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(profileStore.get().exams[0]).toMatchObject({ subject: 'rus', score: 78 })
+  })
+
+  it('does not store an invalid score', async () => {
+    renderApp('/wizard', { status: 'g11', step: 2 })
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить предмет' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Русский язык' }))
+    await userEvent.type(screen.getByLabelText('Ожидаю'), '105')
+    expect(profileStore.get().exams[0].score).toBeUndefined()
+  })
+
+  it('accepts a certificate average of 4.6', () => {
+    renderApp('/wizard', { status: 'g11', step: 3 })
+    fireEvent.change(screen.getByLabelText(/Средний балл, от 3,0 до 5,0/), { target: { value: '4.6' } })
+    expect(profileStore.get().certAvg).toBe(4.6)
+    expect(screen.getByText('4,6')).toBeInTheDocument()
+  })
+
+  it('lets the student skip a question and go back', async () => {
+    renderApp('/wizard', { status: 'g11', step: 1 })
+    await userEvent.click(screen.getByRole('button', { name: 'Пропустить' }))
+    expect(screen.getByText(/Шаг 3 из 8/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }))
+    expect(screen.getByText(/Шаг 2 из 8/)).toBeInTheDocument()
+  })
+
+  it('skips the exam step for ninth-graders', () => {
+    renderApp('/wizard', { status: 'g9', step: 2 })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Средний балл аттестата')
+    expect(screen.getByText(/Шаг 3 из 7/)).toBeInTheDocument()
+  })
+
+  it('resumes at the same step after a reload', () => {
+    renderApp('/wizard', { status: 'g11', step: 5 })
+    expect(screen.getByText(/Шаг 6 из 8/)).toBeInTheDocument()
+  })
+
+  it('asks for no name, school or contact details', () => {
+    const forbidden = /имя|фамилия|школ[аы]\b|телефон|почт|e-?mail|здоровь|льгот/i
+    for (let step = 0; step < 8; step++) {
+      const { unmount } = renderApp('/wizard', { status: 'g11', step })
+      expect(screen.getByRole('heading', { level: 1 }).textContent).not.toMatch(forbidden)
+      expect(document.querySelector('input[type=email], input[type=tel], input[name*=name]')).toBeNull()
+      unmount()
+    }
+  })
+
+  it('finishes with answers stored only locally', async () => {
+    renderApp('/wizard', { status: 'g11', level: 'university', step: 7 })
+    await userEvent.click(screen.getByRole('button', { name: 'Показать программы' }))
+    expect(profileStore.get().answered).toBe(true)
+    expect(localStorage.getItem('postupay.profile')).toContain('"answered":true')
+  })
+})
+
+describe('city detection', () => {
+  const mockGeo = (impl: (ok: PositionCallback, fail: PositionErrorCallback) => void) => {
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: impl } })
+  }
+
+  it('does not ask for the location when the page opens', () => {
+    const spy = vi.fn()
+    mockGeo(spy)
+    renderApp('/city')
+    expect(spy).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Определить автоматически' })).toBeInTheDocument()
+  })
+
+  it('turns coordinates into a city and stores no coordinates', async () => {
+    mockGeo((ok) => ok({ coords: { latitude: 55.0968, longitude: 36.6101 } } as GeolocationPosition))
+    renderApp('/city')
+    await userEvent.click(screen.getByRole('button', { name: 'Определить автоматически' }))
+    expect(await screen.findByText(/Обнинск, Калужская область/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Всё верно' }))
+    expect(profileStore.get().cityId).toBe('obninsk')
+    const stored = localStorage.getItem('postupay.profile') ?? ''
+    expect(stored).not.toMatch(/55\.09|36\.61|latitude|longitude/)
+  })
+
+  it('falls back to an approximate city when permission is denied', async () => {
+    mockGeo((_ok, fail) => fail({ code: 1, message: 'denied' } as GeolocationPositionError))
+    renderApp('/city')
+    await userEvent.click(screen.getByRole('button', { name: 'Определить автоматически' }))
+    expect(await screen.findByText('примерно')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Всё верно' }))
+    expect(profileStore.get()).toMatchObject({ cityId: 'kaluga', cityApprox: true })
+  })
+
+  it('offers manual choice with typo-tolerant suggestions', async () => {
+    renderApp('/city')
+    await userEvent.click(screen.getByRole('button', { name: 'Выбрать город вручную' }))
+    await userEvent.type(screen.getByRole('combobox'), 'Калга')
+    const option = await screen.findByRole('option', { name: /Калуга/ })
+    expect(option).toHaveTextContent('Калужская область')
+    await userEvent.click(option)
+    expect(await screen.findByText(/Это твой город/)).toBeInTheDocument()
+  })
+
+  it('shows the region next to a city name that exists in several places', async () => {
+    renderApp('/city')
+    await userEvent.click(screen.getByRole('button', { name: 'Выбрать город вручную' }))
+    await userEvent.type(screen.getByRole('combobox'), 'Ка')
+    const options = await screen.findAllByRole('option')
+    expect(options.length).toBeGreaterThan(1)
+    for (const o of options) expect(o.textContent).toMatch(/область|Республика|Москва/)
+  })
+
+  it('works with a region only', async () => {
+    renderApp('/city')
+    await userEvent.click(screen.getByRole('button', { name: 'Выбрать город вручную' }))
+    await userEvent.click(screen.getByRole('button', { name: /выбрать только регион/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Тульская область' }))
+    expect(profileStore.get()).toMatchObject({ regionCode: 'RU-TUL' })
+    expect(profileStore.get().cityId).toBeUndefined()
+  })
+
+  it('can be skipped', async () => {
+    renderApp('/city')
+    await userEvent.click(screen.getByRole('button', { name: 'Пропустить' }))
+    expect(profileStore.get().citySkipped).toBe(true)
+  })
+})
+
+describe('results', () => {
+  it('always puts the disclaimer next to a chance', async () => {
+    renderApp('/', answered)
+    await screen.findAllByRole('article')
+    const cards = screen.getAllByRole('article')
+    for (const card of cards) {
+      if (within(card).queryByText(/шанс|допускаешься|Мало данных|Нет данных|Добавь балл/)) {
+        expect(within(card).getByText('Оценка по данным прошлых лет, а не гарантия')).toBeInTheDocument()
+      }
+    }
+  })
+
+  it('shows chance by word and icon, not colour alone', async () => {
+    renderApp('/', answered)
+    await screen.findAllByRole('article')
+    const badge = document.querySelector('.ch')!
+    expect(badge.textContent).toMatch(/шанс/)
+    expect(badge.querySelector('svg')).not.toBeNull()
+  })
+
+  it('offers to widen the search when nothing matches', async () => {
+    renderApp('/', { ...answered, relocate: 'city', priorities: { budgetOnly: true, dorm: true, form: 'any', maxTuition: 1 }, spheres: [], exams: [{ subject: 'chem', kind: 'planned', score: 50 }, { subject: 'bio', kind: 'planned', score: 50 }] })
+    expect(await screen.findByText('По этим условиям пусто')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Добавить соседние регионы/ })).toBeInTheDocument()
+  })
+
+  it('opens the chance explanation', async () => {
+    renderApp('/', answered)
+    await userEvent.click(await screen.findByRole('button', { name: /Как мы считаем шанс/ }))
+    expect(await screen.findByText(/Сравниваем твои баллы с проходными/)).toBeInTheDocument()
+  })
+})
+
+describe('program page', () => {
+  it('shows the history chart, the exam groups and the source', async () => {
+    renderApp('/program/bmstu-k-ivt', answered)
+    expect(await screen.findByRole('heading', { name: 'Информатика и вычислительная техника' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Проходные баллы по годам/ })).toBeInTheDocument()
+    expect(screen.getByText(/русский язык, математика, физика или информатика/i)).toBeInTheDocument()
+    expect(screen.getByText(/Собрано автоматически|Проверено вручную/)).toBeInTheDocument()
+    expect(screen.getByText('Оценка по данным прошлых лет, а не гарантия')).toBeInTheDocument()
+  })
+
+  it('explains a missing score instead of showing a chance', () => {
+    renderApp('/program/bmstu-k-ivt', { ...answered, exams: [{ subject: 'rus', kind: 'planned', score: 82 }] })
+    expect(screen.queryByText(/около \d+%/)).toBeNull()
+    expect(screen.getByText(/Добавь балл/)).toBeInTheDocument()
+  })
+
+  it('shows only the comparison with the last year for one year of data', () => {
+    renderApp('/program/oryol-pi', answered)
+    expect(screen.getByText('Мало данных')).toBeInTheDocument()
+    expect(screen.queryByText(/около \d+%/)).toBeNull()
+  })
+
+  it('says there is no data for a programme without history', () => {
+    renderApp('/program/bgtu-ivt', answered)
+    expect(screen.getAllByText(/Нет данных о прошлых годах/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('institution page', () => {
+  it('shows a notice and known directions when data is not collected', () => {
+    renderApp('/institution/obninsk-college', answered)
+    expect(screen.getByText('Подробные данные пока не собраны')).toBeInTheDocument()
+    expect(screen.getByText('Поварское дело')).toBeInTheDocument()
+  })
+  it('lists programmes of a collected institution', () => {
+    renderApp('/institution/bmstu-kaluga', answered)
+    expect(screen.getByRole('heading', { name: /Программы · 3/ })).toBeInTheDocument()
+  })
+})
+
+describe('search', () => {
+  it('tolerates a typo in the query', async () => {
+    renderApp('/search?q=Баумн', answered)
+    const hits = await screen.findAllByText(/МГТУ им. Н. Э. Баумана/)
+    expect(hits.length).toBeGreaterThan(0)
+  })
+  it('explains an empty result and offers to widen', async () => {
+    renderApp('/search?q=ветеринар&scope=own', answered)
+    expect(await screen.findByText('Ничего не нашлось')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Искать в соседних регионах' })).toBeInTheDocument()
+  })
+  it('restores filters from the address', async () => {
+    renderApp('/search?type=college&scope=all', answered)
+    const cards = await screen.findAllByRole('article')
+    for (const c of cards) expect(c.textContent).toMatch(/Колледж/)
+  })
+})
+
+describe('compare', () => {
+  it('limits the list to three and tells why', async () => {
+    renderApp('/', answered)
+    const buttons = await screen.findAllByRole('button', { name: 'В сравнение' })
+    for (let i = 0; i < 3; i++) await userEvent.click((await screen.findAllByRole('button', { name: 'В сравнение' }))[0])
+    expect(compareStore.get()).toHaveLength(3)
+    await userEvent.click(screen.getAllByRole('button', { name: 'В сравнение' })[0])
+    expect(await screen.findByText(/уже три программы/)).toBeInTheDocument()
+    expect(compareStore.get()).toHaveLength(3)
+    void buttons
+  })
+
+  it('shows an empty state with a way forward', () => {
+    renderApp('/compare', answered)
+    expect(screen.getByText('Пока нечего сравнивать')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Открыть поиск' })).toBeInTheDocument()
+  })
+
+  it('highlights rows that differ and removes items', async () => {
+    renderApp('/compare', answered)
+    compareStore.set(['bmstu-k-ivt', 'kgu-pi'])
+    const table = await screen.findByRole('table')
+    expect(within(table).getAllByText(/отличается/).length).toBeGreaterThan(0)
+    expect(within(table).getByRole('rowheader', { name: /Город/ })).toBeInTheDocument()
+    await userEvent.click(within(table).getAllByRole('button', { name: /Убрать из сравнения/ })[0])
+    expect(compareStore.get()).toHaveLength(1)
+    expect(screen.getByText('Оценка по данным прошлых лет, а не гарантия')).toBeInTheDocument()
+  })
+})
+
+describe('my data', () => {
+  it('deletes everything after confirmation', async () => {
+    renderApp('/more', answered)
+    compareStore.set(['kgu-pi'])
+    await userEvent.click(screen.getByRole('button', { name: 'Удалить мои данные' }))
+    await screen.findByText('Удалить твои данные?')
+    expect(document.querySelector('dialog[open]')).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+    await waitFor(() => expect(profileStore.get().answered).toBe(false))
+    expect(compareStore.get()).toEqual([])
+    expect(localStorage.getItem('postupay.profile')).toBeNull()
+  })
+
+  it('shows what the app knows, and that it stays in the browser', () => {
+    renderApp('/more', answered)
+    expect(screen.getByText('Русский язык')).toBeInTheDocument()
+    expect(screen.getByText('Хранится только в этом браузере')).toBeInTheDocument()
+  })
+
+  it('applies a theme override at once', async () => {
+    renderApp('/more')
+    await userEvent.click(screen.getByRole('button', { name: 'Тёмная' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+  })
+})
+
+describe('aptitude test', () => {
+  it('goes through 15 questions and shows two leading types with a disclaimer', async () => {
+    renderApp('/test')
+    for (let i = 0; i < 15; i++) {
+      await userEvent.click(screen.getByRole('button', { name: 'Оба одинаково' }))
+    }
+    expect(await screen.findByText('Похоже, тебе ближе всего')).toBeInTheDocument()
+    expect(screen.getByText(/не диагноз/)).toBeInTheDocument()
+  })
+
+  it('adds spheres to the interests only after confirmation', async () => {
+    renderApp('/test')
+    for (let i = 0; i < 15; i++) await userEvent.click(screen.getByRole('button', { name: 'Оба одинаково' }))
+    await screen.findByText('Похоже, тебе ближе всего')
+    expect(profileStore.get().spheres).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить в интересы' }))
+    expect(profileStore.get().spheres.length).toBeGreaterThan(0)
+  })
+})

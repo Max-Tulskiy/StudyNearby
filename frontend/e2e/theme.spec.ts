@@ -16,7 +16,7 @@ test('follows the light system preference on first visit', async ({ page }) => {
 
 test('manual override applies at once and is remembered', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
-  await page.goto('/profile')
+  await page.goto('/more')
   await page.getByRole('button', { name: 'Светлая' }).click()
   expect(await page.evaluate(bg)).toBe('rgb(246, 247, 251)')
   await page.reload()
