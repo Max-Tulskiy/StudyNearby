@@ -68,6 +68,18 @@ TEST_DATABASE_URL="$DATABASE_URL" uv run pytest tests/test_migrations.py
 
 Use an empty database for this test, because it drops the extensions.
 
+## Reference data
+
+Regions, cities, borders and hubs live as CSV files in `backend/data/geography/`; see
+`docs/data-sources.md` for sources and licences. After `make up` (migrations applied) load them
+with `make load-geography`; running it again changes nothing. Database tests
+(`tests/test_geography_db.py`, `tests/test_migrations.py`) need an **empty separate** database:
+
+```bash
+docker compose exec db createdb -U postupay postupay_test
+export TEST_DATABASE_URL="postgresql+psycopg://postupay:<password>@127.0.0.1:5432/postupay_test"
+```
+
 ## Front-end: design and demo data
 
 - **Design source.** The screens come from the Claude Design export kept in `design/mockups/`
