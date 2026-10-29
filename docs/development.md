@@ -67,3 +67,20 @@ TEST_DATABASE_URL="$DATABASE_URL" uv run pytest tests/test_migrations.py
 ```
 
 Use an empty database for this test, because it drops the extensions.
+
+## Front-end: design and demo data
+
+- **Design source.** The screens come from the Claude Design export kept in `design/mockups/`
+  (open `Main.dc.html` for the clickable prototype; `DesignSystem.dc.html` is the style sheet
+  of components). Its stylesheet was ported to `frontend/src/styles/ds.css`, app layout lives in
+  `frontend/src/styles/layout.css`. There is no Tailwind.
+- **Demo data.** Until the API exists the screens read `frontend/src/data/fixtures.ts`. Institution
+  and programme names are real, **every number is invented**. `frontend/src/data/api.ts` is the
+  only module the screens call; the real API replaces its function bodies. The same applies to
+  `frontend/src/lib/chance.ts`, which will move into the API.
+- **Student data** is kept in `localStorage` (`postupay.profile`, `postupay.compare`) and never sent
+  anywhere by the demo layer.
+- **Map tiles** come from `VITE_TILE_URL` (default: the public OpenStreetMap server, fine for
+  development only; production needs a tile provider and the matching content security policy).
+- **Commands:** `npm test` (unit and screen tests), `npm run test:e2e` (browser tests incl.
+  accessibility and the main flow), `npm run lighthouse` (budgets).

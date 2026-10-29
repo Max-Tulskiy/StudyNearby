@@ -92,3 +92,25 @@ The system SHALL mark any data group older than 12 months as possibly outdated.
 #### Scenario: Old data
 - **WHEN** a programme's admission figures were retrieved more than 12 months ago
 - **THEN** the page shows "Данные могли устареть" next to them
+
+### Requirement: Accreditation indicator
+The system SHALL show on the institution page whether the institution is in the register of accredited organisations, using data from the official register.
+
+#### Scenario: Accredited institution
+- **WHEN** the institution is present in the register of accredited organisations
+- **THEN** the page shows "Аккредитация действует"
+
+#### Scenario: Not in the register
+- **WHEN** the institution is not present in the register
+- **THEN** no accreditation claim is shown
+
+### Requirement: Open days
+The system SHALL show upcoming open days on the institution page and in one list ordered by date, with institutions of the student's region first for the same date.
+
+#### Scenario: Upcoming dates only
+- **WHEN** an institution has open days in the past and in the future
+- **THEN** only the future ones are shown
+
+#### Scenario: No dates
+- **WHEN** no upcoming open day is known
+- **THEN** the list states that there are no dates yet and the institution page shows no open-day block

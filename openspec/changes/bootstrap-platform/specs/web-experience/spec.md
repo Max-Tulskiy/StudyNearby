@@ -19,12 +19,16 @@ The system SHALL render every page without horizontal page scrolling at viewport
 - **THEN** the layout uses the extra width (multi-column content) instead of stretching phone elements
 
 ### Requirement: Primary navigation
-The system SHALL provide persistent primary navigation with five destinations: Match ("Подбор"), Catalog ("Каталог"), Map ("Карта"), Compare ("Сравнение") and Profile ("Профиль"), placed at the bottom of the screen on phones and in a side or top bar on wide screens.
+The system SHALL provide persistent primary navigation with five destinations: Match ("Подбор"), Search ("Поиск"), Map ("Карта"), Compare ("Сравнение") and More ("Ещё"), placed at the bottom of the screen on phones and in a side bar on wide screens. The destination named "More" holds the student's own data, theme and reference pages, because the service has no accounts and therefore no profile.
 
 #### Scenario: Phone navigation
 - **WHEN** the viewport is narrower than 768 px
-- **THEN** a bottom bar with the five destinations is visible on every page
+- **THEN** a bottom bar with the five destinations is visible on every top-level page
 - **AND** the current destination is visually marked
+
+#### Scenario: Detail screens on a phone
+- **WHEN** the student opens a programme, an institution or an article on a phone
+- **THEN** the bottom bar is replaced by the screen's own action bar and a back button
 
 #### Scenario: Keyboard navigation
 - **WHEN** a user moves through the navigation using only the keyboard

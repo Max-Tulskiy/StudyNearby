@@ -19,6 +19,7 @@
 - [ ] 3.1 Build the institution page with provenance and completeness indicators; verify tests for basic and detailed institutions.
 - [ ] 3.2 Build the programme page with grouped exam requirements and "no entrance exams" case; verify component tests for both.
 - [ ] 3.3 Add the 12-month stale-data warning; verify a unit test with fixed dates on both sides of the threshold.
+- [ ] 3.4 Show the accreditation indicator from the register data and the open-day list; verify component tests for accredited, not-registered, future-only dates and the empty list.
 
 ## 4. Advice content
 

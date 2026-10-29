@@ -37,7 +37,7 @@ Greenfield repository. See proposal.md for motivation. Stack and conventions are
 Deviations from the decisions above, found while implementing:
 
 - **Lint:** oxlint (the Vite scaffold default, with its `jsx-a11y` rules) instead of ESLint.
-- **UI kit:** Tailwind CSS only for now; shadcn/ui is added when the first feature needs a dialog, sheet or similar primitive. Animations use the `motion` package.
+- **UI kit:** neither Tailwind nor shadcn/ui. The Claude Design mockups ship their own design system as plain CSS (`Макет/pr.css`); it was ported to `frontend/src/styles/ds.css` so the screens match the mockups exactly, and dialogs and sheets use the native `<dialog>` element. Tailwind was removed to avoid two competing style systems.
 - **PWA update:** `registerType: autoUpdate` (the new service worker takes over silently); an update prompt can be added later without a spec change. Lighthouse 12 removed its PWA category, so installability is checked by a Playwright test of the manifest and the offline shell instead.
 - **Python dependencies:** managed with `uv`, lock files `uv.lock` committed; the projects are not installable packages (`package = false`) and run from their directory.
 - **Database image:** built from `postgres:16` plus the PGDG PostGIS package (`db/Dockerfile`), because `postgis/postgis` has no arm64 build.
