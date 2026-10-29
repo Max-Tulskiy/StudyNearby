@@ -4,6 +4,20 @@ Web service that helps Russian school students (grades 8-11) choose a university
 
 The project follows spec-driven development with [OpenSpec](https://github.com/Fission-AI/OpenSpec).
 
+## Quick start
+
+Needs Docker Desktop, Node.js 24 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+cp .env.example .env                       # then change POSTGRES_PASSWORD
+docker compose up --build -d --wait        # db, api, worker, frontend
+open http://127.0.0.1:5173
+make install                               # dependencies of backend, ingestion, frontend
+make check                                 # lint, types, unit tests, build
+```
+
+More in [docs/development.md](docs/development.md).
+
 ## Where things are
 
 | Path | What |

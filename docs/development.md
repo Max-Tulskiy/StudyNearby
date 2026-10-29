@@ -1,0 +1,69 @@
+# Development guide
+
+## Layout
+
+| Path | What |
+|---|---|
+| `backend/` | API (FastAPI), migrations (Alembic) |
+| `ingestion/` | data-collection worker |
+| `frontend/` | web application (React, TypeScript, Vite, Tailwind) |
+| `db/` | PostgreSQL 16 + PostGIS image |
+| `docker-compose.yml` | local environment: `db`, `api`, `worker`, `frontend` |
+| `Makefile` | the same checks locally and in CI |
+
+## Prerequisites
+
+Docker Desktop, Node.js 24, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 by itself).
+On Apple Silicon the database image is built locally because the upstream `postgis/postgis`
+image has no arm64 build.
+
+## Running everything
+
+```bash
+cp .env.example .env      # then change POSTGRES_PASSWORD
+docker compose up --build -d --wait
+```
+
+| URL | Service |
+|---|---|
+| http://127.0.0.1:5173 | web application (dev server, hot reload; `/api` is proxied) |
+| http://127.0.0.1:8000/api/health | API |
+| http://127.0.0.1:8000/api/docs | API documentation |
+| 127.0.0.1:5432 | database (bound to localhost only) |
+
+`docker compose down` stops it, `docker compose down -v` also deletes the database.
+
+## Checks
+
+```bash
+make install  # once: dependencies from the lock files
+make check    # lint, types and unit tests for backend, ingestion and frontend, plus a build
+make e2e      # browser tests (needs: cd frontend && npx playwright install chromium)
+```
+
+If `uv` is not on `PATH`, pass it: `make check UV=/path/to/uv`.
+Frontend budgets (LCP <= 2.5 s, accessibility >= 90) are checked with `npm run lighthouse`
+in `frontend/`; set `CHROME_PATH` to a Chrome/Chromium binary if none is installed.
+
+## Database migrations
+
+Migrations live in `backend/migrations/versions/`. Run these commands from `backend/` with
+the database from compose running and `DATABASE_URL` pointing at it:
+
+```bash
+export DATABASE_URL="postgresql+psycopg://postupay:<password>@127.0.0.1:5432/postupay"
+uv run alembic upgrade head                    # apply all migrations
+uv run alembic current                         # show the current revision
+uv run alembic revision -m "add regions"       # create an empty migration to fill in
+uv run alembic downgrade -1                    # roll back one migration
+```
+
+Every migration needs a working `downgrade()`. `backend/tests/test_migrations.py` applies all
+migrations to an empty database, checks that PostGIS and `pg_trgm` are present, rolls back to
+nothing and applies again. It runs when `TEST_DATABASE_URL` is set (always in CI):
+
+```bash
+TEST_DATABASE_URL="$DATABASE_URL" uv run pytest tests/test_migrations.py
+```
+
+Use an empty database for this test, because it drops the extensions.
