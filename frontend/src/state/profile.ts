@@ -1,0 +1,98 @@
+import type { Sphere, SubjectId } from '../data/types'
+import { createStore, useStore } from './createStore'
+
+export type Status = 'g8' | 'g9' | 'g10' | 'g11' | 'graduate' | 'college'
+export type Level = 'university' | 'college' | 'unknown'
+export type Relocate = 'city' | 'region' | 'near' | 'all'
+export type FormPref = 'full' | 'part' | 'any'
+
+export type ExamEntry = {
+  subject: SubjectId
+  kind: 'taken' | 'planned'
+  score?: number
+}
+
+export type Priorities = {
+  budgetOnly: boolean
+  dorm: boolean
+  form: FormPref
+  maxTuition?: number
+}
+
+export type AptitudeResult = {
+  scores: Record<AptitudeType, number>
+  leaders: AptitudeType[]
+}
+
+export type AptitudeType = 'nature' | 'tech' | 'people' | 'sign' | 'art'
+
+export type Profile = {
+  cityId?: string
+  /** True when the city was inferred from the network, not confirmed by the user. */
+  cityApprox?: boolean
+  cityConfirmed?: boolean
+  /** The student chose to continue without a city. */
+  citySkipped?: boolean
+  /** Region only, when the city is not in the list. */
+  regionCode?: string
+  status?: Status
+  level?: Level
+  exams: ExamEntry[]
+  certAvg?: number
+  achievements: string[]
+  spheres: Sphere[]
+  priorities: Priorities
+  relocate: Relocate
+  aptitude?: AptitudeResult
+  /** Wizard progress, so the student can return to the same step. */
+  step: number
+  answered: boolean
+}
+
+
+
+export const emptyProfile: Profile = {
+  exams: [],
+  achievements: [],
+  spheres: [],
+  priorities: { budgetOnly: false, dorm: false, form: 'any' },
+  relocate: 'near',
+  step: 0,
+  answered: false,
+}
+
+export const profileStore = createStore<Profile>('postupay.profile', emptyProfile)
+export const useProfile = () => useStore(profileStore)
+
+export function updateProfile(patch: Partial<Profile>) {
+  profileStore.set((p) => ({ ...p, ...patch }))
+}
+
+/** Individual achievements and the points they usually give (capped at 10). */
+export const achievementList = [
+  { id: 'gto', label: 'Золотой значок ГТО', hint: 'Часто +2…5 баллов', points: 3 },
+  { id: 'honors', label: 'Аттестат с отличием', points: 3 },
+  { id: 'olympiad', label: 'Призёр или победитель олимпиады', hint: 'Перечневой или региональной', points: 5 },
+  { id: 'volunteer', label: 'Волонтёрство', points: 1 },
+  { id: 'essay', label: 'Итоговое сочинение с отметкой', points: 2 },
+] as const
+
+export function achievementPoints(ids: string[]): number {
+  const total = achievementList.filter((a) => ids.includes(a.id)).reduce((s, a) => s + a.points, 0)
+  return Math.min(total, 10)
+}
+
+export function scoresFromProfile(profile: Profile): Partial<Record<SubjectId, number>> {
+  const out: Partial<Record<SubjectId, number>> = {}
+  for (const e of profile.exams) if (e.score !== undefined) out[e.subject] = e.score
+  return out
+}
+
+export const statusLabels: Record<Status, string> = {
+  g8: '8 класс',
+  g9: '9 класс',
+  g10: '10 класс',
+  g11: '11 класс',
+  graduate: 'Уже окончил школу',
+  college: 'Учусь в колледже',
+}
