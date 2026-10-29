@@ -1,12 +1,17 @@
 from fastapi import FastAPI
 
 from app.config import get_settings
+from app.errors import install_error_handlers
+from app.geography.api import router as geography_router
 
 
 def create_app() -> FastAPI:
     # Loading settings here makes a missing variable fail at start-up.
     get_settings()
     app = FastAPI(title="Поступай рядом", docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+    install_error_handlers(app)
+    app.include_router(geography_router)
 
     @app.get("/api/health", tags=["health"])
     def health() -> dict[str, str]:
