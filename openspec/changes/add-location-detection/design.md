@@ -15,7 +15,7 @@ Depends on `add-reference-geography` (cities with coordinates and a spatial inde
 ## Decisions
 
 - **Reverse geocoding by local spatial query:** `ORDER BY location <-> point LIMIT 1` over the reference cities. No external geocoder, so coordinates never leave the server.
-- **Approximate fallback:** offline GeoLite2-style city database loaded into the API process, refreshed monthly by `add-data-refresh`. Lookup uses the connection's address in memory only. Behind a proxy the trusted forwarded header is used; the value is never written to logs (log formatter drops it).
+- **Approximate fallback:** offline GeoLite2-style city database loaded into the API process, refreshed quarterly by `add-data-refresh`. Lookup uses the connection's address in memory only. Behind a proxy the trusted forwarded header is used; the value is never written to logs (log formatter drops it).
 - **Rate limiting** uses an in-memory counter keyed by a hash that is rotated daily, so no stable identifier is stored.
 - **Autocomplete:** `pg_trgm` similarity on a normalised name column (lower-cased, "ё"→"е", prefixes like "г.", "пос." stripped), ties broken by population.
 - **API:** `POST /api/location/resolve` (body: coordinates) and `GET /api/location/approx` return a city or `null`; both set `Cache-Control: no-store`.

@@ -29,7 +29,7 @@ Source: [requirements-brief.md](requirements-brief.md). Each row maps a requirem
 | §4 | Institution-site crawling, extraction, validation (T4) | `add-admissions-ingestion` | `admissions-ingestion` |
 | §4 | HSE monitoring cross-check (T2) | `add-admissions-ingestion` | `admissions-ingestion` |
 | §4 | Aggregators (T3) only with permission | `add-admissions-ingestion` | `admissions-ingestion` |
-| §4 | Refresh schedule incl. admission-campaign daily checks | `add-data-refresh` | `data-refresh` |
+| §4 | Quarterly refresh schedule and September finalisation | `add-data-refresh` | `data-refresh` |
 | §4 | Alerts on failures and stale data | `add-data-refresh` | `data-refresh` |
 | §5 | Anonymous event log, forbidden fields, 90-day retention | `add-analytics-logging` | `analytics-logging` |
 | §5 | Privacy page | `add-analytics-logging` | `analytics-logging` |
