@@ -80,6 +80,27 @@ docker compose exec db createdb -U postupay postupay_test
 export TEST_DATABASE_URL="postgresql+psycopg://postupay:<password>@127.0.0.1:5432/postupay_test"
 ```
 
+## Importing the register of institutions
+
+The list of colleges and universities comes from the Rosobrnadzor register of accredited
+organisations (`docs/data-sources.md`). Download the XML file from
+`isga.obrnadzor.gov.ru/accredreestr/opendata/` (a Russian address may be needed), keep it
+**outside git** (the folder `data-samples/` is ignored) and import it:
+
+```bash
+make up && make load-geography                 # database, migrations, regions and cities
+make ingest-registry FILE=data-samples/<file>.xml
+```
+
+or from the host, without Docker for the worker:
+`cd ingestion && DATABASE_URL=... uv run python -m worker.cli ingest registry --file <file>`.
+It takes about 25 seconds and prints the counts of added, updated and deactivated records and
+the first rejections; every run is also stored in the tables `import_runs` and
+`import_rejections`. Running it again on the same file changes nothing. A file with a different
+structure stops the import before anything is written. The ingestion tests need the same
+separate test database as the backend (see "Reference data" above); they apply the backend
+migrations themselves.
+
 ## Front-end: design and demo data
 
 - **Design source.** The screens come from the Claude Design export kept in `design/mockups/`

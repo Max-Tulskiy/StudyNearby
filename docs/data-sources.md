@@ -46,3 +46,95 @@ DATABASE_URL=... uv run python -m app.geography.loader    # load them into the d
 - Sevastopol has the project code `RU-SEV`. A test checks that every region code starts with `RU-`.
 - City coordinates are the settlement centre, not the campus address.
 - Regions are the 89 subjects as used in Russian official registers.
+
+## Register of accredited organisations (change `add-registry-import`)
+
+Official open data of Rosobrnadzor, dataset "Реестр организаций, осуществляющих образовательную
+деятельность по имеющим государственную аккредитацию образовательным программам"
+(page `obrnadzor.gov.ru/otkrytoe-pravitelstvo/opendata/7701537808-raoo/`, data at
+`isga.obrnadzor.gov.ru/accredreestr/opendata/`). Studied on the file downloaded on 2026-10-30.
+
+| | |
+|---|---|
+| File | `data-20261029-structure-20160713.xml` (date of the data 2026-10-29, structure version 2016-07-13) |
+| Format | One XML document, UTF-8, 1.02 GB. A detached signature `.sig` (1.39 GB) comes with it and is not used |
+| Size | 107 464 certificates, 146 305 supplements, 900 022 programmes |
+| Parsing | Streams in about 16 s with constant memory (`iterparse`, clear each certificate) |
+| Licence | The page refers to the standard terms for open data (data.gov.ru); the site requires a link to Rosobrnadzor when its materials are reused, so credits name Rosobrnadzor |
+| Not confirmed | The direct download URL (the sites did not open from the developer's network without a Russian address), the update frequency (the date in the file name suggests daily files) |
+
+The licences register (`.../7701537808-fbdrl/`) was **not** obtained. The accreditation register
+alone already contains addresses, websites and programme codes, so the importer does not need it.
+Institutions that hold a licence but no accreditation yet (for example newly opened colleges)
+are therefore missing until that register is added.
+
+### Structure
+
+```
+OpenData / Certificates / Certificate              one accreditation certificate
+  ├ Id, StatusName, RegionName, RegionCode, RegNumber, IssueDate, EndDate, ...
+  ├ ActualEducationOrganization                     the organisation as it exists now
+  │    Id, FullName, ShortName, PostAddress, WebSite, INN, OGRN, KPP, IsBranch, HeadEduOrgId, ...
+  └ Supplements / Supplement                        an appendix of the certificate
+       Id, StatusName, IsForBranch, EduOrgFullName, EduOrgShortName, EduOrgAddress, EduOrgKPP, ...
+       └ EducationalPrograms / EducationalProgram
+            Id, EduLevelName, ProgrammName, ProgrammCode, UGSName, UGSCode,
+            EduNormativePeriod, Qualification, IsAccredited, IsCanceled, IsSuspended
+```
+
+Columns the importer reads (everything else is ignored, in particular the head's name, phone,
+fax and e-mail, which are personal or unnecessary data and are never stored):
+
+- Certificate: `Id`, `StatusName`, `RegionName`.
+- ActualEducationOrganization: `Id`, `FullName`, `ShortName`, `PostAddress`, `WebSite`, `INN`, `OGRN`, `KPP`.
+- Supplement: `Id`, `StatusName`, `IsForBranch`, `EduOrgFullName`, `EduOrgShortName`, `EduOrgAddress`, `EduOrgKPP`.
+- Program: `Id`, `EduLevelName`, `ProgrammName`, `ProgrammCode`, `UGSName`, `UGSCode`, `EduNormativePeriod`, `Qualification`, `IsCanceled`, `IsSuspended`.
+
+### What the data looks like (findings)
+
+- **Mostly not for us.** Only 43 405 certificates are "Действующее" (63 284 are "Недействующее").
+  The register covers schools, kindergartens and others too; programme levels include "Начальное
+  общее образование" and so on. Out of 42 653 organisations with an active certificate, 3 619 have an
+  active supplement with a college or university programme that has a modern code (`NN.NN.NN`):
+  776 higher education only, 2 373 secondary vocational only, 470 both.
+- **The level alone is not enough.** Schools appear with the level "Среднее профессиональное
+  образование" and a general-education programme name. A programme counts only if its code has the
+  form `NN.NN.NN` and its level is secondary vocational or higher education.
+- **No institution type in the data.** `TypeName`, `KindName` and `FormName` are empty everywhere.
+  The type is derived from the name ("колледж", "техникум", "университет", "институт", "академия"...)
+  and from the programme levels.
+- **Branches are supplements.** `ActualEducationOrganization.IsBranch` is set on 1.9 % of
+  organisations and `HeadEduOrgId` on 0.3 %, but a university's branches are listed inside the
+  head organisation's certificate as supplements with `IsForBranch=1` and their own name, address
+  and KPP (22 205 such supplements; 1 267 distinct branches with modern programmes, for example
+  the Kaluga branches of МГТУ им. Баумана and the Obninsk institute of atomic energy).
+- **`IsAccredited` is unreliable.** It is empty on every secondary vocational programme in
+  Kaluga region although their supplements are active, so the supplement status decides.
+- **Regions** are named in many ways ("г. Москва", "Республика Татарстан (Татарстан)",
+  "Чувашская Республика - Чувашия"), 91 distinct values including an empty one and "образовательные
+  учреждения, находящиеся за пределами Российской Федерации". All 89 regions of the reference
+  geography occur.
+- **Addresses are free text** ("г. Калуга", "город Выкса, село Нижняя Верея", "с. Детчино",
+  upper case, with or without the postcode and country). Villages that are not in the city list
+  will stay unmatched.
+- Website filled for 89 % of organisations; many lack a scheme (`college-balabanovo.ru`).
+
+### Spot check against official sites (task 4.1, 30 October 2026)
+
+Ten organisations were compared with their sites (4 universities, 3 colleges, 3 technikums): names,
+cities and types matched. Programme counts differed (the database had 330 programmes, the sites
+listed about 475). The register file was then counted directly for the same ten, and **the database
+equals what the register holds** for nine of them (for example Cherepovets State University: 129
+entries, 109 distinct code and level pairs, 109 in the database). The tenth, Ivanovo Polytechnic,
+has 87 in the register and 86 in the database and is still to be explained. So the import is faithful
+to the register, and the gap to the sites has three causes:
+
+- **Sites count more rows** than the database keeps: profiles, study forms and continuing
+  education are separate rows on a site, while the database keeps one programme per code and level.
+- **Programmes not yet accredited are absent.** A programme is accredited only after its first
+  graduation, so new programmes appear in the register late. This is the main gap for colleges; for
+  example the Chelyabinsk technikum has 1 modern-code programme in the register and 19 on its site.
+  The licences register would cover them, which is why it must be added (see `design.md`).
+- **Legacy codes are skipped on purpose** (six digits, such as `190631`): they belong to the old
+  classifier and cannot be applied to now. Skipped in the register: Chelyabinsk 6, Uglich 14,
+  Volkhov 10, Kaliningrad 3, Tomsk 1, Volgograd 1.
