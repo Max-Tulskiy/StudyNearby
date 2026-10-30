@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from app.config import get_settings
 from app.errors import install_error_handlers
 from app.geography.api import router as geography_router
+from app.meta import router as meta_router
 
 
 def create_app() -> FastAPI:
@@ -12,6 +13,7 @@ def create_app() -> FastAPI:
 
     install_error_handlers(app)
     app.include_router(geography_router)
+    app.include_router(meta_router)
 
     @app.get("/api/health", tags=["health"])
     def health() -> dict[str, str]:
