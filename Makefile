@@ -2,7 +2,7 @@
 # `uv` must be on PATH, or pass UV=/path/to/uv.
 UV ?= uv
 
-.PHONY: install check check-backend check-ingestion check-frontend e2e up down load-geography
+.PHONY: install check check-backend check-ingestion check-frontend e2e up down load-geography ingest-registry
 
 # Install dependencies of all three parts from their lock files.
 install:
@@ -35,3 +35,10 @@ down:
 load-geography:
 	docker compose exec api alembic upgrade head
 	docker compose exec api python -m app.geography.loader
+
+# Import the register of accredited organisations from a file on disk:
+#   make ingest-registry FILE=/path/to/data-20261029-structure-20160713.xml
+# (needs the stack from `make up` and `make load-geography` first).
+ingest-registry:
+	docker compose cp "$(FILE)" worker:/tmp/register.xml
+	docker compose exec worker python -m worker.cli ingest registry --file /tmp/register.xml
