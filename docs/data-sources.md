@@ -97,6 +97,14 @@ fax and e-mail, which are personal or unnecessary data and are never stored):
   общее образование" and so on. Out of 42 653 organisations with an active certificate, 3 619 have an
   active supplement with a college or university programme that has a modern code (`NN.NN.NN`):
   776 higher education only, 2 373 secondary vocational only, 470 both.
+- **Colleges are often accredited by group.** Many colleges have no programme code at all: the
+  supplement lists the group of specialities (`UGSCode` "09.00.00", `UGSName`, empty
+  `ProgrammCode`), because a college is accredited for an enlarged group rather than for each
+  speciality. In the snapshot of 2026-10-29 that left 1 128 organisations with an active
+  certificate out of the base list (989 colleges and technikums, 81 of them in Moscow). The
+  groups are stored in `accredited_groups`; a speciality of a group that an aggregator lists
+  becomes a programme of the college (unpublished, with the aggregator as its source), and the
+  register never deactivates a programme of another source.
 - **The level alone is not enough.** Schools appear with the level "Среднее профессиональное
   образование" and a general-education programme name. A programme counts only if its code has the
   form `NN.NN.NN` and its level is secondary vocational or higher education.
