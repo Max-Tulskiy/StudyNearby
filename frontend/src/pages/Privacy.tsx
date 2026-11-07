@@ -37,7 +37,7 @@ export function Privacy() {
           <h3 className="t3">Источники данных</h3>
           <p className="b mu">
             Города и их координаты — <a href="https://www.geonames.org">GeoNames</a>, лицензия CC BY 4.0.
-            Регионы и границы между ними — Wikidata, лицензия CC0. Карта — © участники OpenStreetMap.
+            Регионы и границы между ними — Wikidata, лицензия CC0. Карта — Яндекс Карты: когда ты открываешь карту, браузер загружает её с серверов Яндекса.
           </p>
         </section>
         <Link to="/more" className="btn btn-p w100">Перейти в «Ещё»</Link>

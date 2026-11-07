@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { getCity, type InstitutionView, type ProgramView } from '../data/api'
 import { institutionTypeNames } from '../data/labels'
 import { tierLabel, type Tier } from '../lib/geo'
-import { placesWord, programsWord } from '../lib/format'
+import { placesWord, programsWord, totalPlacesWord } from '../lib/format'
 import { addToCompare, removeFromCompare, useCompare } from '../state/compare'
 import { useProfile } from '../state/profile'
 import { ChanceBadge, Disclaimer, chanceNote } from './ChanceBadge'
@@ -11,12 +11,13 @@ import { Icon } from './Icon'
 import { IBed, ICap, IBuilding, ICheck, ILayers, IPin, IPlus } from './icons'
 import { useToast } from './Toast'
 
-export function LocationTag({ city, tier, sameCity }: { city: string; tier: Tier; sameCity?: boolean }) {
-  const label = sameCity ? 'в твоём городе' : tierLabel[tier]
+/** Without the student's place there is nothing to compare with: only the city is shown. */
+export function LocationTag({ city, tier, sameCity, placed = true }: { city: string; tier: Tier; sameCity?: boolean; placed?: boolean }) {
+  const label = sameCity ? 'в твоём городе' : placed ? tierLabel[tier] : undefined
   return (
-    <span className={`tag ${tier === 0 ? 'tag-a' : ''}`}>
+    <span className={`tag ${placed && tier === 0 ? 'tag-a' : ''}`}>
       <Icon as={IPin} />
-      {city} · {label}
+      {label ? `${city} · ${label}` : city}
     </span>
   )
 }
@@ -63,15 +64,16 @@ export function ProgramCard({ view }: { view: ProgramView }) {
         <p className="sm mu num">{program.code} · {institution.shortName}</p>
       </div>
       <div className="rw wrap g6">
-        <LocationTag city={city.name} tier={tier} sameCity={user?.id === city.id} />
+        <LocationTag city={city.name} tier={tier} sameCity={user?.id === city.id} placed={user !== undefined} />
         {view.budgetPlaces > 0 ? <span className="tag">{placesWord(view.budgetPlaces)}</span> : null}
+        {view.totalPlaces != null ? <span className="tag">{totalPlacesWord(view.totalPlaces)}</span> : null}
       </div>
-      {last ? (
+      {last && ((last.passing ?? last.average) !== null || last.average !== null) ? (
         <div className="rw g12">
           <Sparkline history={program.history} you={view.studentSum} />
           <p className="sm num">
-            Проходной {last.year}: {isCert ? String(last.passing).replace('.', ',') : last.passing}
-            {prev ? ` (${prev.year}: ${isCert ? String(prev.passing).replace('.', ',') : prev.passing})` : ''}
+            Проходной {last.year}: {isCert ? String((last.passing ?? last.average)).replace('.', ',') : (last.passing ?? last.average)}
+            {prev ? ` (${prev.year}: ${isCert ? String((prev.passing ?? prev.average)).replace('.', ',') : (prev.passing ?? prev.average)})` : ''}
             {view.studentSum !== undefined ? (<><br />Твоя сумма: <b>{view.studentSum}</b></>) : null}
           </p>
         </div>
@@ -98,12 +100,12 @@ export function ProgramCard({ view }: { view: ProgramView }) {
   )
 }
 
-const typeIcon = { university: ICap, branch: ILayers, college: IBuilding, technikum: IBuilding } as const
+const typeIcon = { university: ICap, branch: ILayers, college: IBuilding, technikum: IBuilding, unclassified: IBuilding } as const
 
 export function InstitutionCard({ view }: { view: InstitutionView }) {
   const profile = useProfile()
   const user = getCity(profile.cityId)
-  const { institution, city, tier, programs } = view
+  const { institution, city, tier, programCount } = view
   return (
     <article className="card col g12">
       <Link to={`/institution/${institution.id}`} className="rw g12" style={{ textDecoration: 'none', alignItems: 'flex-start', minHeight: 44 }}>
@@ -114,8 +116,8 @@ export function InstitutionCard({ view }: { view: InstitutionView }) {
         </span>
       </Link>
       <div className="rw wrap g6">
-        <LocationTag city={city.name} tier={tier} sameCity={user?.id === city.id} />
-        {institution.detail === 'full' && programs.length > 0 ? <span className="tag">{programsWord(programs.length)}</span> : null}
+        <LocationTag city={city.name} tier={tier} sameCity={user?.id === city.id} placed={user !== undefined} />
+        {institution.detail === 'full' && programCount > 0 ? <span className="tag">{programsWord(programCount)}</span> : null}
         {institution.dorm ? <span className="tag"><Icon as={IBed} />общежитие</span> : null}
         {institution.detail === 'basic' ? <span className="tag">данные уточняются</span> : null}
       </div>

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { ErrorView, LoadingList } from '../ui/States'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { getProgram, programView } from '../data/api'
 import { formNames, levelNames, subjectNames, subjectShort } from '../data/labels'
 import { estimateChance, yearsWouldPass } from '../lib/chance'
-import { isStale, longDate, num, placesWord, rub } from '../lib/format'
+import { isStale, longDate, num, placesWord, rub, totalPlacesWord } from '../lib/format'
 import { achievementPoints, scoresFromProfile, useProfile } from '../state/profile'
 import { ChanceBadge, Disclaimer, chanceNote } from '../ui/ChanceBadge'
 import { ChanceExplainer } from '../ui/ChanceExplainer'
@@ -28,9 +30,12 @@ export function ProgramPage() {
   const profile = useProfile()
   const toast = useToast()
   const [explain, setExplain] = useState(false)
-  const program = id ? getProgram(id) : undefined
-  if (!program) return <Navigate to="/" replace />
-  const view = programView(program, profile)
+  const query = useQuery({ queryKey: ['program', id], queryFn: () => getProgram(id!), enabled: Boolean(id) })
+  if (query.isPending) return <main className="page"><LoadingList /></main>
+  if (query.isError) return <main className="page"><ErrorView onRetry={() => query.refetch()} /></main>
+  const { program, institution: fetchedInstitution, city: fetchedCity } = query.data
+  if (!fetchedCity) return <Navigate to="/" replace />
+  const view = programView(program, profile, fetchedInstitution, fetchedCity)
   const { institution, city, tier } = view
   const isCert = program.groups.length === 0
   const scores = scoresFromProfile(profile)
@@ -59,8 +64,9 @@ export function ProgramPage() {
           <h1 className="t1">{program.name}</h1>
           <Link to={`/institution/${institution.id}`} className="lnk" style={{ alignSelf: 'flex-start', textAlign: 'left' }}>{institution.name}</Link>
           <div className="rw wrap g6">
-            <LocationTag city={city.name} tier={tier} sameCity={user?.id === city.id} />
-            {last && last.places > 0 ? <span className="tag">{placesWord(last.places)}</span> : null}
+            <LocationTag city={city.name} tier={tier} sameCity={user?.id === city.id} placed={user !== undefined} />
+            {last && (last.places ?? 0) > 0 ? <span className="tag">{placesWord(last.places!)}</span> : null}
+            {last?.places == null && last?.totalPlaces != null ? <span className="tag">{totalPlacesWord(last.totalPlaces)}</span> : null}
           </div>
         </div>
 
@@ -94,7 +100,8 @@ export function ProgramPage() {
             <HistoryChart history={program.history} you={student} decimals={isCert} />
             <div className="col g6 sm mu">
               <span className="rw g8"><span style={{ width: 18, height: 3, background: 'var(--ac)', borderRadius: 2, flex: 'none' }} />{isCert ? 'Проходной средний балл аттестата' : 'Проходной балл (сумма ЕГЭ)'}</span>
-              <span className="rw g8"><span style={{ width: 18, height: 10, background: 'var(--acs)', borderRadius: 3, flex: 'none' }} />Бюджетные места</span>
+              {program.history.some((row) => row.places != null) ? <span className="rw g8"><span style={{ width: 18, height: 10, background: 'var(--acs)', borderRadius: 3, flex: 'none' }} />Бюджетные места</span> : null}
+              {program.history.some((row) => row.places == null && row.totalPlaces != null) ? <span className="rw g8"><span style={{ width: 18, height: 10, background: 'var(--acs)', borderRadius: 3, flex: 'none' }} />Мест всего (без разбивки)</span> : null}
             </div>
             <p className="xs mu">Проходной балл — балл последнего поступившего на бюджет. Заранее его не знает никто.</p>
           </section>
@@ -133,9 +140,9 @@ export function ProgramPage() {
 
         <div className="stat-grid">
           {program.tuition ? <div className="fact"><span className="xs mu rw g4"><Icon as={IWallet} size={16} />Платно</span><b>{rub(program.tuition)}/год</b></div> : null}
-          <div className="fact"><span className="xs mu rw g4"><Icon as={IClock} size={16} />Срок</span><b>{program.years} {program.years < 5 ? 'года' : 'лет'}</b></div>
+          <div className="fact"><span className="xs mu rw g4"><Icon as={IClock} size={16} />Срок</span><b>{program.years === null ? 'нет данных' : `${program.years} ${program.years < 5 ? 'года' : 'лет'}`}</b></div>
           <div className="fact"><span className="xs mu rw g4"><Icon as={ICap} size={16} />Форма</span><b>{formNames[program.form]}</b></div>
-          <div className="fact"><span className="xs mu rw g4"><Icon as={IBed} size={16} />Общежитие</span><b>{institution.dorm ? 'Есть' : 'Нет'}</b></div>
+          <div className="fact"><span className="xs mu rw g4"><Icon as={IBed} size={16} />Общежитие</span><b>{institution.dorm === null ? 'нет данных' : institution.dorm ? 'Есть' : 'Нет'}</b></div>
         </div>
 
         {program.jobs.length ? (

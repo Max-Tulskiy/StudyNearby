@@ -61,7 +61,17 @@ export const emptyProfile: Profile = {
   answered: false,
 }
 
+export function migrateProfile(stored: Profile): Profile {
+  // A profile saved by an older version may lack fields added since.
+  const profile: Profile = { ...emptyProfile, ...stored, priorities: { ...emptyProfile.priorities, ...stored.priorities } }
+  if (profile.cityId && !/^\d+$/.test(profile.cityId)) {
+    return { ...profile, cityId: undefined, cityApprox: false, cityConfirmed: false, citySkipped: false, regionCode: undefined }
+  }
+  return profile
+}
+
 export const profileStore = createStore<Profile>('postupay.profile', emptyProfile)
+profileStore.set(migrateProfile(profileStore.get()))
 export const useProfile = () => useStore(profileStore)
 
 export function updateProfile(patch: Partial<Profile>) {

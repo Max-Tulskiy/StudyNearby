@@ -31,7 +31,7 @@ function CityCard() {
   const region = getRegion(city?.regionCode ?? profile.regionCode)
   if (!city && !region) {
     return (
-      <section className="card col g12" aria-label="Твой город">
+      <section className="card col g12 citycard" aria-label="Твой город">
         <div className="rw g12">
           <span className="oic"><Icon as={IPin} /></span>
           <div className="col g4 f1">
@@ -45,7 +45,7 @@ function CityCard() {
   }
   const approx = profile.cityApprox && !profile.cityConfirmed
   return (
-    <section className="card col g12" aria-label="Твой город">
+    <section className="card col g12 citycard" aria-label="Твой город">
       <div className="rw g12" style={{ alignItems: 'flex-start' }}>
         <span className="oic"><Icon as={IPin} /></span>
         <div className="col g4 f1">
@@ -89,22 +89,24 @@ export function Home() {
         <Link to="/privacy" className="ib" aria-label="Конфиденциальность"><Icon as={IShield} size={24} /></Link>
       </header>
       <main className="page col g24">
-        <section className="col g12" style={{ paddingTop: 8 }}>
-          <h1 className="t1">Найди, где учиться, рядом с домом</h1>
-          <p className="b mu" style={{ maxWidth: 560 }}>
-            Покажем вузы и колледжи поблизости, проходные баллы прошлых лет и твой шанс поступить. Выбор за тобой.
-          </p>
-        </section>
-        <Illustration />
-        <div className="col g8" style={{ maxWidth: 560 }}>
-          <button type="button" className="btn btn-p w100" onClick={start}>Подобрать<Icon as={IArrow} /></button>
-          <Link to="/search" className="btn btn-o w100">Открыть поиск</Link>
+        <div className="hero">
+          <section className="col g12 hero-head" style={{ paddingTop: 8 }}>
+            <h1 className="t1">Найди, где учиться, рядом с домом</h1>
+            <p className="b mu" style={{ maxWidth: 560 }}>
+              Покажем вузы и колледжи поблизости, проходные баллы прошлых лет и твой шанс поступить. Выбор за тобой.
+            </p>
+          </section>
+          <div className="hero-art"><Illustration /></div>
+          <div className="col g8 hero-actions">
+            <button type="button" className="btn btn-p w100" onClick={start}>Подобрать<Icon as={IArrow} /></button>
+            <Link to="/search" className="btn btn-o w100">Открыть поиск</Link>
+          </div>
         </div>
-        <div style={{ maxWidth: 560 }}><CityCard /></div>
+        <CityCard />
 
         <section className="col g12" aria-labelledby="how">
           <h2 id="how" className="t2">Как это работает</h2>
-          <div className="grid3">
+          <div className="grid3 steps">
             {steps.map(({ icon, title, text }) => (
               <div key={title} className="card rw g12" style={{ alignItems: 'flex-start' }}>
                 <span className="oic"><Icon as={icon} /></span>

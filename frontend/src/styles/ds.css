@@ -131,7 +131,7 @@ button{font:inherit}
 .sug .hl{background:var(--sf2)}
 
 /* Бейджи шанса: цвет + иконка + текст */
-.ch{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 11px 3px 8px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.ch{display:inline-flex;align-items:center;gap:6px;min-height:28px;max-width:100%;padding:3px 11px 3px 8px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .ch .i{width:16px;height:16px;stroke-width:2.4}
 .ch-hi{background:var(--hi-bg);color:var(--hi)}
 .ch-md{background:var(--md-bg);color:var(--md)}

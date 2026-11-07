@@ -25,7 +25,7 @@ describe('navigation', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('рядом с домом')
     first.unmount()
     renderApp('/', answered)
-    expect(await screen.findByText(/программ ·/)).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Порядок' })).toBeInTheDocument()
   })
 })
 
@@ -114,18 +114,17 @@ describe('city detection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Определить автоматически' }))
     expect(await screen.findByText(/Обнинск, Калужская область/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Всё верно' }))
-    expect(profileStore.get().cityId).toBe('obninsk')
+    expect(profileStore.get().cityId).toBe('2')
     const stored = localStorage.getItem('postupay.profile') ?? ''
     expect(stored).not.toMatch(/55\.09|36\.61|latitude|longitude/)
   })
 
-  it('falls back to an approximate city when permission is denied', async () => {
+  it('offers manual choice when permission is denied', async () => {
     mockGeo((_ok, fail) => fail({ code: 1, message: 'denied' } as GeolocationPositionError))
     renderApp('/city')
     await userEvent.click(screen.getByRole('button', { name: 'Определить автоматически' }))
-    expect(await screen.findByText('примерно')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Всё верно' }))
-    expect(profileStore.get()).toMatchObject({ cityId: 'kaluga', cityApprox: true })
+    expect(await screen.findByRole('combobox')).toBeInTheDocument()
+    expect(profileStore.get().cityId).toBeUndefined()
   })
 
   it('offers manual choice with typo-tolerant suggestions', async () => {
@@ -197,6 +196,12 @@ describe('results', () => {
 })
 
 describe('program page', () => {
+  it('labels an unsplit place count as total places', async () => {
+    renderApp('/program/kgu-eco', answered)
+    expect(await screen.findByText('35 мест всего')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /мест всего 35/ })).toBeInTheDocument()
+    expect(screen.queryByText('35 бюджетных')).toBeNull()
+  })
   it('shows the history chart, the exam groups and the source', async () => {
     renderApp('/program/bmstu-k-ivt', answered)
     expect(await screen.findByRole('heading', { name: 'Информатика и вычислительная техника' })).toBeInTheDocument()
@@ -206,33 +211,48 @@ describe('program page', () => {
     expect(screen.getByText('Оценка по данным прошлых лет, а не гарантия')).toBeInTheDocument()
   })
 
-  it('explains a missing score instead of showing a chance', () => {
+  it('explains a missing score instead of showing a chance', async () => {
     renderApp('/program/bmstu-k-ivt', { ...answered, exams: [{ subject: 'rus', kind: 'planned', score: 82 }] })
     expect(screen.queryByText(/около \d+%/)).toBeNull()
-    expect(screen.getByText(/Добавь балл/)).toBeInTheDocument()
+    expect(await screen.findByText(/Добавь балл/)).toBeInTheDocument()
   })
 
-  it('shows only the comparison with the last year for one year of data', () => {
+  it('shows only the comparison with the last year for one year of data', async () => {
     renderApp('/program/oryol-pi', answered)
-    expect(screen.getByText('Мало данных')).toBeInTheDocument()
+    expect(await screen.findByText('Мало данных')).toBeInTheDocument()
     expect(screen.queryByText(/около \d+%/)).toBeNull()
   })
 
-  it('says there is no data for a programme without history', () => {
+  it('says there is no data for a programme without history', async () => {
     renderApp('/program/bgtu-ivt', answered)
-    expect(screen.getAllByText(/Нет данных о прошлых годах/).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/Нет данных о прошлых годах/)).length).toBeGreaterThan(0)
   })
 })
 
 describe('institution page', () => {
-  it('shows a notice and known directions when data is not collected', () => {
+  it('labels total places in the programme list', async () => {
+    renderApp('/institution/kgu', answered)
+    expect(await screen.findByText(/35 мест всего/)).toBeInTheDocument()
+  })
+  it('shows a notice and known directions when data is not collected', async () => {
     renderApp('/institution/obninsk-college', answered)
-    expect(screen.getByText('Подробные данные пока не собраны')).toBeInTheDocument()
+    expect(await screen.findByText('Подробные данные пока не собраны')).toBeInTheDocument()
     expect(screen.getByText('Поварское дело')).toBeInTheDocument()
   })
-  it('lists programmes of a collected institution', () => {
+  it('shows no dead link when the site is unknown', async () => {
+    renderApp('/institution/obninsk-college', answered)
+    expect(await screen.findByText('Сайт')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Открыть сайт|Сайт колледжа/ })).toBeNull()
+    expect(screen.getByText(/Вернись позже/)).toBeInTheDocument()
+  })
+  it('offers the head institution site to a branch without its own', async () => {
+    renderApp('/institution/mephi-obninsk', answered)
+    const link = await screen.findByRole('link', { name: /Сайт головного вуза/ })
+    expect(link).toHaveAttribute('href', 'https://mephi.ru/')
+  })
+  it('lists programmes of a collected institution', async () => {
     renderApp('/institution/bmstu-kaluga', answered)
-    expect(screen.getByRole('heading', { name: /Программы · 3/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Программы · 3/ })).toBeInTheDocument()
   })
 })
 
@@ -255,6 +275,13 @@ describe('search', () => {
 })
 
 describe('compare', () => {
+  it('puts an unsplit count in the total places row', async () => {
+    renderApp('/compare', answered)
+    compareStore.set(['kgu-eco'])
+    const table = await screen.findByRole('table')
+    expect(within(table).getByRole('row', { name: /Мест всего/ })).toHaveTextContent('35')
+    expect(within(table).getByRole('row', { name: /Бюджетных мест/ })).toHaveTextContent('—')
+  })
   it('limits the list to three and tells why', async () => {
     renderApp('/', answered)
     const buttons = await screen.findAllByRole('button', { name: 'В сравнение' })

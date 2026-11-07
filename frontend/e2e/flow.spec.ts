@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './api.ts'
 
 test.use({ viewport: { width: 360, height: 740 } })
 
@@ -42,17 +42,19 @@ test('main flow: city → questionnaire → results → programme → compare', 
   await page.getByRole('link', { name: /Сравнение/ }).first().click()
   await expect(page.getByRole('table')).toBeVisible()
 
-  // Privacy: scores and coordinates stay in the browser.
-  const sent = requests.filter((u) => !u.startsWith('http://localhost') || /\/api\//.test(u))
-  for (const u of sent) expect(u).not.toMatch(/54\.52|36\.27|latitude|longitude/)
+  // Scores stay in the browser; coordinates are used only by the nearest-city request.
+  const apiRequests = requests.filter((u) => /\/api\//.test(u))
+  for (const u of apiRequests) {
+    expect(u).not.toMatch(/score|certAvg|achievements/)
+    if (!u.includes('/cities/nearest')) expect(u).not.toMatch(/54\.52|36\.27|latitude|longitude/)
+  }
 })
 
-test('geolocation denied falls back to an approximate city that can be changed', async ({ page, context }) => {
+test('geolocation denied offers manual city choice', async ({ page, context }) => {
   await context.clearPermissions()
   await page.goto('/city')
   await page.getByRole('button', { name: 'Определить автоматически' }).click()
-  await expect(page.getByText('примерно').first()).toBeVisible()
-  await page.getByRole('button', { name: 'изменить', exact: true }).click()
+  await expect(page.getByRole('combobox')).toBeVisible()
   await page.getByRole('combobox').fill('Калга')
   await page.getByRole('option', { name: /Калуга/ }).click()
   await expect(page.getByText('Это твой город?')).toBeVisible()
@@ -62,7 +64,7 @@ test('the delete button erases data from the browser', async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('seeded')) {
       localStorage.setItem('seeded', '1')
-      localStorage.setItem('postupay.profile', JSON.stringify({ v: 1, data: { cityId: 'kaluga', exams: [], achievements: [], spheres: [], priorities: { budgetOnly: false, dorm: false, form: 'any' }, relocate: 'near', step: 0, answered: true } }))
+      localStorage.setItem('postupay.profile', JSON.stringify({ v: 1, data: { cityId: '1', exams: [], achievements: [], spheres: [], priorities: { budgetOnly: false, dorm: false, form: 'any' }, relocate: 'near', step: 0, answered: true } }))
     }
   })
   await page.goto('/more')
@@ -73,7 +75,7 @@ test('the delete button erases data from the browser', async ({ page }) => {
 
 test('map: switches to the list and shows the "without a point" notice', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('postupay.profile', JSON.stringify({ v: 1, data: { cityId: 'kaluga', cityConfirmed: true, exams: [], achievements: [], spheres: [], priorities: { budgetOnly: false, dorm: false, form: 'any' }, relocate: 'near', step: 0, answered: false } }))
+    localStorage.setItem('postupay.profile', JSON.stringify({ v: 1, data: { cityId: '1', cityConfirmed: true, exams: [], achievements: [], spheres: [], priorities: { budgetOnly: false, dorm: false, form: 'any' }, relocate: 'near', step: 0, answered: false } }))
   })
   await page.goto('/map')
   await expect(page.getByRole('application', { name: 'Карта заведений' })).toBeVisible()

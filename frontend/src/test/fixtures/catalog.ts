@@ -5,7 +5,7 @@
  */
 import type {
   City, ExamGroup, Institution, Program, ProgramLevel, Region, Source, Sphere, YearStat,
-} from './types'
+} from '../../data/types.js'
 
 export const regions: Region[] = [
   { code: 'RU-KLU', name: 'Калужская область', neighbors: ['RU-MOS', 'RU-TUL', 'RU-ORL', 'RU-BRY', 'RU-SMO'], hubs: ['RU-MOW'] },
@@ -20,119 +20,119 @@ export const regions: Region[] = [
   { code: 'RU-VGG', name: 'Волгоградская область', neighbors: [], hubs: [] },
 ]
 
-const c = (id: string, name: string, regionCode: string, lat: number, lon: number): City => ({ id, name, regionCode, lat, lon })
+const c = (id: string, name: string, regionCode: string, lat: number, lon: number): City => ({ id, name, regionCode, regionName: regions.find((r) => r.code === regionCode)?.name ?? '', lat, lon })
 
 export const cities: City[] = [
-  c('kaluga', 'Калуга', 'RU-KLU', 54.5293, 36.2754),
-  c('obninsk', 'Обнинск', 'RU-KLU', 55.0968, 36.6101),
-  c('lyudinovo', 'Людиново', 'RU-KLU', 53.8683, 34.438),
-  c('maloyaroslavets', 'Малоярославец', 'RU-KLU', 55.0119, 36.4586),
-  c('borovsk', 'Боровск', 'RU-KLU', 55.2111, 36.4936),
-  c('tula', 'Тула', 'RU-TUL', 54.193, 37.6177),
-  c('moscow', 'Москва', 'RU-MOW', 55.7558, 37.6173),
-  c('korolev', 'Королёв', 'RU-MOS', 55.9142, 37.8545),
-  c('kashira', 'Кашира', 'RU-MOS', 54.8444, 38.1569),
-  c('orel', 'Орёл', 'RU-ORL', 52.9651, 36.0785),
-  c('bryansk', 'Брянск', 'RU-BRY', 53.2434, 34.364),
-  c('smolensk', 'Смоленск', 'RU-SMO', 54.7826, 32.0453),
-  c('kazan', 'Казань', 'RU-TA', 55.7887, 49.1221),
-  c('kaliningrad', 'Калининград', 'RU-KGD', 54.7104, 20.4522),
-  c('kamyshin', 'Камышин', 'RU-VGG', 50.0983, 45.4172),
+  c('1', 'Калуга', 'RU-KLU', 54.5293, 36.2754),
+  c('2', 'Обнинск', 'RU-KLU', 55.0968, 36.6101),
+  c('3', 'Людиново', 'RU-KLU', 53.8683, 34.438),
+  c('4', 'Малоярославец', 'RU-KLU', 55.0119, 36.4586),
+  c('5', 'Боровск', 'RU-KLU', 55.2111, 36.4936),
+  c('6', 'Тула', 'RU-TUL', 54.193, 37.6177),
+  c('7', 'Москва', 'RU-MOW', 55.7558, 37.6173),
+  c('8', 'Королёв', 'RU-MOS', 55.9142, 37.8545),
+  c('9', 'Кашира', 'RU-MOS', 54.8444, 38.1569),
+  c('10', 'Орёл', 'RU-ORL', 52.9651, 36.0785),
+  c('11', 'Брянск', 'RU-BRY', 53.2434, 34.364),
+  c('12', 'Смоленск', 'RU-SMO', 54.7826, 32.0453),
+  c('13', 'Казань', 'RU-TA', 55.7887, 49.1221),
+  c('14', 'Калининград', 'RU-KGD', 54.7104, 20.4522),
+  c('15', 'Камышин', 'RU-VGG', 50.0983, 45.4172),
 ]
 
 /** Cities suggested as quick picks next to the picker. */
-export const popularCityIds = ['kaluga', 'obninsk', 'lyudinovo', 'maloyaroslavets']
+export const popularCityIds = ['1', '2', '3', '4']
 
-const src = (url: string, status: Source['status'] = 'auto', retrievedAt = '2026-10-12'): Source => ({ url, status, retrievedAt })
+const src = (url: string, status: Source['status'] = 'auto', retrievedAt = '2026-10-12'): Source => ({ url, status, retrievedAt, name: 'Источник' })
 
 export const institutions: Institution[] = [
   {
     id: 'kgu', name: 'Калужский государственный университет им. К. Э. Циолковского', shortName: 'КГУ им. Циолковского',
-    type: 'university', cityId: 'kaluga', address: 'Калуга, ул. Степана Разина, 26', website: 'https://tksu.ru/',
+    type: 'university', cityId: '1', address: 'Калуга, ул. Степана Разина, 26', point: { lat: 54.50905, lon: 36.27377 }, website: 'https://tksu.ru/',
     dorm: true, accredited: true, detail: 'full', source: src('https://tksu.ru/', 'reviewed'),
-    openDays: [{ date: '2026-11-14' }, { date: '2027-02-20' }],
+    knownDirections: [], openDays: [{ date: '2026-11-14' }, { date: '2027-02-20' }],
   },
   {
     id: 'bmstu-kaluga', name: 'Калужский филиал МГТУ им. Н. Э. Баумана', shortName: 'МГТУ, Калужский филиал',
-    type: 'branch', parentName: 'МГТУ, Москва', cityId: 'kaluga', address: 'Калуга, ул. Баженова, 2', website: 'https://bmstu-kaluga.ru/',
+    type: 'branch', parentName: 'МГТУ, Москва', cityId: '1', address: 'Калуга, ул. Баженова, 2', point: { lat: 54.5082, lon: 36.24817 }, website: 'https://bmstu-kaluga.ru/',
     dorm: true, accredited: true, detail: 'full', source: src('https://bmstu-kaluga.ru/', 'reviewed'),
-    openDays: [{ date: '2026-11-21' }, { date: '2027-03-06' }],
+    knownDirections: [], openDays: [{ date: '2026-11-21' }, { date: '2027-03-06' }],
   },
   {
     id: 'mephi-obninsk', name: 'Обнинский институт атомной энергетики — филиал НИЯУ МИФИ', shortName: 'ИАТЭ НИЯУ МИФИ',
-    type: 'branch', parentName: 'НИЯУ МИФИ, Москва', cityId: 'obninsk', address: 'Обнинск, Студгородок, 1', website: 'https://iate.obninsk.ru/',
+    type: 'branch', parentName: 'НИЯУ МИФИ, Москва', parentWebsite: 'https://mephi.ru/', cityId: '2', address: 'Обнинск, Студгородок, 1', point: { lat: 55.13763, lon: 36.61308 }, website: '',
     dorm: true, accredited: true, detail: 'full', source: src('https://iate.obninsk.ru/'),
-    openDays: [{ date: '2026-12-05' }],
+    knownDirections: [], openDays: [{ date: '2026-12-05' }],
   },
   {
     id: 'kaluga-it-college', name: 'Калужский колледж информационных технологий и управления', shortName: 'Колледж ИТ и управления',
-    type: 'college', cityId: 'kaluga', address: 'Калуга, ул. Московская, 12', website: 'https://example.org/kaluga-it',
+    type: 'college', cityId: '1', address: 'Калуга, ул. Московская, 12', website: 'https://example.org/kaluga-it',
     dorm: true, accredited: true, detail: 'full', source: src('https://example.org/kaluga-it'),
-    openDays: [{ date: '2027-03-13' }],
+    knownDirections: [], openDays: [{ date: '2027-03-13' }],
   },
   {
     id: 'kaluga-ped-college', name: 'Калужский педагогический колледж', shortName: 'Педагогический колледж',
-    type: 'college', cityId: 'kaluga', address: 'Калуга, ул. Гагарина, 5', website: 'https://example.org/kaluga-ped',
+    type: 'college', cityId: '1', address: 'Калуга, ул. Гагарина, 5', point: { lat: 54.51392, lon: 36.23922 }, website: 'https://example.org/kaluga-ped',
     dorm: false, accredited: true, detail: 'full', source: src('https://example.org/kaluga-ped'),
-    openDays: [],
+    knownDirections: [], openDays: [],
   },
   {
     id: 'obninsk-college', name: 'Обнинский колледж технологий и услуг', shortName: 'Обнинский колледж',
-    type: 'college', cityId: 'obninsk', address: 'Обнинск, пр. Ленина, 100', website: 'https://example.org/obninsk-college',
+    type: 'college', cityId: '2', address: 'Обнинск, пр. Ленина, 100', point: { lat: 55.10552, lon: 36.59949 }, website: '', // the register often has no site
     dorm: false, accredited: true, detail: 'basic', knownDirections: ['Сервис и туризм', 'Поварское дело', 'Сварочное производство'],
     source: src('https://example.org/obninsk-college'), openDays: [],
   },
   {
-    id: 'tgu', name: 'Тульский государственный университет', shortName: 'ТулГУ', type: 'university', cityId: 'tula',
-    address: 'Тула, пр. Ленина, 92', website: 'https://tsu.tula.ru/', dorm: true, accredited: true, detail: 'full',
-    source: src('https://tsu.tula.ru/'), openDays: [{ date: '2026-11-28' }],
+    id: 'tgu', name: 'Тульский государственный университет', shortName: 'ТулГУ', type: 'university', cityId: '6',
+    address: 'Тула, пр. Ленина, 92', point: { lat: 54.1668, lon: 37.58645 }, website: 'https://tsu.tula.ru/', dorm: true, accredited: true, detail: 'full',
+    source: src('https://tsu.tula.ru/'), knownDirections: [], openDays: [{ date: '2026-11-28' }],
   },
   {
-    id: 'bmstu', name: 'МГТУ им. Н. Э. Баумана', shortName: 'МГТУ им. Баумана', type: 'university', cityId: 'moscow',
-    address: 'Москва, 2-я Бауманская ул., 5', website: 'https://bmstu.ru/', dorm: true, accredited: true, detail: 'full',
-    source: src('https://bmstu.ru/', 'reviewed'), openDays: [{ date: '2026-12-12' }],
+    id: 'bmstu', name: 'МГТУ им. Н. Э. Баумана', shortName: 'МГТУ им. Баумана', type: 'university', cityId: '7',
+    address: 'Москва, 2-я Бауманская ул., 5', point: { lat: 55.76594, lon: 37.68463 }, website: 'https://bmstu.ru/', dorm: true, accredited: true, detail: 'full',
+    source: src('https://bmstu.ru/', 'reviewed'), knownDirections: [], openDays: [{ date: '2026-12-12' }],
   },
   {
-    id: 'hse', name: 'НИУ «Высшая школа экономики»', shortName: 'НИУ ВШЭ', type: 'university', cityId: 'moscow',
-    address: 'Москва, ул. Мясницкая, 20', website: 'https://www.hse.ru/', dorm: true, accredited: true, detail: 'full',
-    source: src('https://www.hse.ru/'), openDays: [{ date: '2026-11-22' }],
+    id: 'hse', name: 'НИУ «Высшая школа экономики»', shortName: 'НИУ ВШЭ', type: 'university', cityId: '7',
+    address: 'Москва, ул. Мясницкая, 20', point: { lat: 55.76149, lon: 37.63334 }, website: 'https://www.hse.ru/', dorm: true, accredited: true, detail: 'full',
+    source: src('https://www.hse.ru/'), knownDirections: [], openDays: [{ date: '2026-11-22' }],
   },
   {
     id: 'mephi', name: 'Национальный исследовательский ядерный университет «МИФИ»', shortName: 'НИЯУ МИФИ', type: 'university',
-    cityId: 'moscow', address: 'Москва, Каширское ш., 31', website: 'https://mephi.ru/', dorm: true, accredited: true,
-    detail: 'full', source: src('https://mephi.ru/'), openDays: [{ date: '2026-11-15' }],
+    cityId: '7', address: 'Москва, Каширское ш., 31', point: { lat: 55.65048, lon: 37.66583 }, website: 'https://mephi.ru/', dorm: true, accredited: true,
+    detail: 'full', source: src('https://mephi.ru/'), knownDirections: [], openDays: [{ date: '2026-11-15' }],
   },
   {
     id: 'oryol-univ', name: 'Орловский государственный университет им. И. С. Тургенева', shortName: 'ОГУ им. Тургенева', type: 'university',
-    cityId: 'orel', address: 'Орёл, ул. Комсомольская, 95', website: 'https://oreluniver.ru/', dorm: true, accredited: true,
-    detail: 'full', source: src('https://oreluniver.ru/'), openDays: [],
+    cityId: '10', address: 'Орёл, ул. Комсомольская, 95', point: { lat: 52.95127, lon: 36.06376 }, website: 'https://oreluniver.ru/', dorm: true, accredited: true,
+    detail: 'full', source: src('https://oreluniver.ru/'), knownDirections: [], openDays: [],
   },
   {
-    id: 'bgtu', name: 'Брянский государственный технический университет', shortName: 'БГТУ', type: 'university', cityId: 'bryansk',
-    address: 'Брянск, бул. 50 лет Октября, 7', website: 'https://tu-bryansk.ru/', dorm: true, accredited: true, detail: 'full',
-    source: src('https://tu-bryansk.ru/'), openDays: [],
+    id: 'bgtu', name: 'Брянский государственный технический университет', shortName: 'БГТУ', type: 'university', cityId: '11',
+    address: 'Брянск, бул. 50 лет Октября, 7', point: { lat: 53.30371, lon: 34.30346 }, website: 'https://tu-bryansk.ru/', dorm: true, accredited: true, detail: 'full',
+    source: src('https://tu-bryansk.ru/'), knownDirections: [], openDays: [],
   },
   {
-    id: 'smolensk-univ', name: 'Смоленский государственный университет', shortName: 'СмолГУ', type: 'university', cityId: 'smolensk',
-    address: 'Смоленск, ул. Пржевальского, 4', website: 'https://smolgu.ru/', dorm: true, accredited: true, detail: 'basic',
+    id: 'smolensk-univ', name: 'Смоленский государственный университет', shortName: 'СмолГУ', type: 'university', cityId: '12',
+    address: 'Смоленск, ул. Пржевальского, 4', point: { lat: 54.7848, lon: 32.04553 }, website: 'https://smolgu.ru/', dorm: true, accredited: true, detail: 'basic',
     knownDirections: ['Педагогическое образование', 'Физическая культура', 'Информационные системы'],
     source: src('https://smolgu.ru/'), openDays: [],
   },
   {
-    id: 'kfu', name: 'Казанский (Приволжский) федеральный университет', shortName: 'КФУ', type: 'university', cityId: 'kazan',
-    address: 'Казань, ул. Кремлёвская, 18', website: 'https://kpfu.ru/', dorm: true, accredited: true, detail: 'full',
-    source: src('https://kpfu.ru/'), openDays: [],
+    id: 'kfu', name: 'Казанский (Приволжский) федеральный университет', shortName: 'КФУ', type: 'university', cityId: '13',
+    address: 'Казань, ул. Кремлёвская, 18', point: { lat: 55.79096, lon: 49.11906 }, website: 'https://kpfu.ru/', dorm: true, accredited: true, detail: 'full',
+    source: src('https://kpfu.ru/'), knownDirections: [], openDays: [],
   },
   {
     id: 'bfu', name: 'Балтийский федеральный университет им. И. Канта', shortName: 'БФУ им. Канта', type: 'university',
-    cityId: 'kaliningrad', address: 'Калининград, ул. А. Невского, 14', website: 'https://kantiana.ru/', dorm: true,
+    cityId: '14', address: 'Калининград, ул. А. Невского, 14', point: { lat: 54.72416, lon: 20.52753 }, website: 'https://kantiana.ru/', dorm: true,
     accredited: true, detail: 'basic', knownDirections: ['Информатика', 'Лингвистика', 'Международные отношения'],
     source: src('https://kantiana.ru/'), openDays: [],
   },
 ]
 
 const history = (startYear: number, passing: number[], places: number[]): YearStat[] =>
-  passing.map((p, i) => ({ year: startYear + i, passing: p, places: places[i] ?? places[places.length - 1] }))
+  passing.map((p, i) => ({ year: startYear + i, passing: p, average: null, places: places[i] ?? places[places.length - 1], paidPlaces: null, tuition: null }))
 
 const grp = (subjects: ExamGroup['subjects'], min?: ExamGroup['min']): ExamGroup => ({ subjects, min })
 const RUS = grp(['rus'], { rus: 40 })
@@ -244,8 +244,9 @@ export const programs: Program[] = seeds.map((s) => ({
   field: s.field,
   spheres: s.spheres,
   groups: s.groups,
-  history: s.passing.length === 0 ? [] : history(s.from ?? 2022, s.passing, s.places),
-  tuition: s.tuition,
+  scoreKind: s.groups.length ? 'exam_sum' : 'certificate_average',
+  history: s.passing.length === 0 ? [] : history(s.from ?? 2022, s.passing, s.places).map((row) => s.id === 'kgu-eco' ? { ...row, places: null, paidPlaces: null, totalPlaces: row.places } : row),
+  tuition: s.tuition ?? null,
   jobs: s.jobs,
   source: institutions.find((i) => i.id === s.inst)!.source,
 }))

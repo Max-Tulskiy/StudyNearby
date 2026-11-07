@@ -12,6 +12,9 @@ export const subjectNames: Record<SubjectId, string> = {
   eng: 'Иностранный язык',
   lit: 'Литература',
   geo: 'География',
+  creative: 'Творческое испытание',
+  professional: 'Профессиональное испытание',
+  physical: 'Физическая подготовка',
 }
 
 /** Short form used inside sentences. */
@@ -27,6 +30,9 @@ export const subjectShort: Record<SubjectId, string> = {
   eng: 'иностранный язык',
   lit: 'литература',
   geo: 'география',
+  creative: 'творческое испытание',
+  professional: 'профессиональное испытание',
+  physical: 'физическая подготовка',
 }
 
 export const sphereNames: Record<Sphere, string> = {
@@ -49,6 +55,7 @@ export const institutionTypeNames: Record<InstitutionType, string> = {
   branch: 'Филиал вуза',
   college: 'Колледж',
   technikum: 'Техникум',
+  unclassified: 'Учебное заведение',
 }
 
 export const levelNames: Record<ProgramLevel, string> = {

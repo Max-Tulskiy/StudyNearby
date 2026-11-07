@@ -3,7 +3,7 @@ import type { ExamGroup, YearStat } from '../data/types'
 import { estimateChance, forecastPassing, normalCdf, studentSum, yearsWouldPass } from './chance'
 
 const history = (values: number[], start = 2022): YearStat[] =>
-  values.map((passing, i) => ({ year: start + i, passing, places: 40 }))
+  values.map((passing, i) => ({ year: start + i, passing, average: null, places: 40, paidPlaces: null, tuition: null }))
 
 const groups: ExamGroup[] = [
   { subjects: ['rus'], min: { rus: 40 } },
@@ -48,16 +48,25 @@ describe('forecastPassing', () => {
 describe('estimateChance', () => {
   const scores = { rus: 82, math: 74, inf: 78 }
 
+  it('uses average when passing is absent and labels the estimate', () => {
+    const rows = history([200, 210]).map((row) => ({ ...row, passing: null, average: row.passing }))
+    expect(estimateChance({ groups, history: rows }, { rus: 82, math: 74, inf: 78 }, 0)).toMatchObject({ estimatedFromAverage: true })
+  })
+  it('skips years without passing or average', () => {
+    const rows = history([200]).map((row) => ({ ...row, passing: null, average: null }))
+    expect(estimateChance({ groups, history: rows }, { rus: 82, math: 74, inf: 78 }, 0)).toEqual({ kind: 'no-data' })
+  })
+
   it('gives 50 per cent when the score equals the forecast', () => {
     const h = history([200, 200, 200])
     const c = estimateChance({ groups: [{ subjects: ['rus'] }], history: h }, { rus: 200 }, 0)
     expect(c).toMatchObject({ kind: 'medium', percent: 50 })
   })
 
-  it('never uses a spread below 5 points for exam sums', () => {
+  it('never uses a spread below 15 points for exam sums', () => {
     const c = estimateChance({ groups, history: history([200, 200, 200]) }, scores, 0)
     expect(c.kind).toBe('high')
-    expect('sigma' in c && c.sigma).toBe(5)
+    expect('sigma' in c && c.sigma).toBe(15)
   })
 
   it('matches the design example: 234 against 221..239 is a medium chance near 45-50%', () => {
@@ -98,7 +107,7 @@ describe('estimateChance', () => {
     const h = history([4.2, 4.3, 4.4])
     const c = estimateChance({ groups: [], history: h }, {}, 0, 4.6)
     expect(c.kind).toBe('high')
-    expect('sigma' in c && c.sigma).toBeCloseTo(0.1, 5)
+    expect('sigma' in c && c.sigma).toBeCloseTo(0.3, 5)
     expect(estimateChance({ groups: [], history: h }, {}, 0)).toMatchObject({ kind: 'missing-score' })
   })
 

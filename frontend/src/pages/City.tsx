@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { approxCityByNetwork, cityStats, getCity, getRegion, nearestCity, searchCities } from '../data/api'
-import { cities, popularCityIds, regions } from '../data/fixtures'
+import { regionMap } from '../data/api'
+import { useQuery } from '@tanstack/react-query'
 import type { City } from '../data/types'
 import { institutionsWord } from '../lib/format'
 import { updateProfile, useProfile } from '../state/profile'
 import { Icon } from '../ui/Icon'
 import { IAlertC, ICheck, ILocate, ILock, IPin, ISearch, IX } from '../ui/icons'
 import { TopBar } from '../ui/TopBar'
+import { ErrorView } from '../ui/States'
 
 type Mode = 'ask' | 'manual' | 'confirm'
 
@@ -25,7 +27,9 @@ function Manual({ onPick, onRegion }: { onPick: (c: City) => void; onRegion: (co
   const [index, setIndex] = useState(0)
   const [regionList, setRegionList] = useState(false)
   const listId = useId()
-  const found = searchCities(query)
+  const cityQuery = useQuery({ queryKey: ['cities', query], queryFn: () => searchCities(query), enabled: true })
+  const found = query.trim() ? cityQuery.data ?? [] : []
+  const popular = query.trim() ? [] : cityQuery.data ?? []
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => ref.current?.focus(), [])
 
@@ -77,12 +81,13 @@ function Manual({ onPick, onRegion }: { onPick: (c: City) => void; onRegion: (co
               onClick={() => onPick(c)}
             >
               <span className="b"><Highlight text={c.name} query={query} /></span>
-              <span className="xs mu">{getRegion(c.regionCode)?.name}</span>
+              <span className="xs mu">{c.regionName}</span>
             </button>
           ))}
         </div>
       ) : null}
-      {query && found.length === 0 ? (
+      {cityQuery.isError ? <ErrorView onRetry={() => cityQuery.refetch()} /> : null}
+      {query && !cityQuery.isPending && !cityQuery.isError && found.length === 0 ? (
         <p className="b mu" role="status">Такого города нет в списке. Можно выбрать только регион.</p>
       ) : null}
 
@@ -90,10 +95,7 @@ function Manual({ onPick, onRegion }: { onPick: (c: City) => void; onRegion: (co
         <div className="col g8">
           <p className="ov">Часто выбирают рядом</p>
           <div className="rw wrap g8">
-            {popularCityIds.map((id) => {
-              const c = cities.find((x) => x.id === id)!
-              return <button key={id} type="button" className="chip" onClick={() => onPick(c)}>{c.name}</button>
-            })}
+            {popular.map((c) => <button key={c.id} type="button" className="chip" onClick={() => onPick(c)}>{c.name}</button>)}
           </div>
         </div>
       ) : null}
@@ -104,7 +106,7 @@ function Manual({ onPick, onRegion }: { onPick: (c: City) => void; onRegion: (co
         </button>
         {regionList ? (
           <div className="rw wrap g8">
-            {regions.map((r) => <button key={r.code} type="button" className="chip" onClick={() => onRegion(r.code)}>{r.name}</button>)}
+            {[...regionMap.values()].map((r) => <button key={r.code} type="button" className="chip" onClick={() => onRegion(r.code)}>{r.name}</button>)}
           </div>
         ) : null}
       </div>
@@ -149,10 +151,7 @@ export function CityPage() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         // Coordinates live only in this callback: converted to a city and dropped.
-        const city = nearestCity(pos.coords.latitude, pos.coords.longitude)
-        setBusy(false)
-        if (city) { setCandidate({ city, approx: false }); setMode('confirm') }
-        else fallbackToNetwork('Не нашли город рядом с тобой.')
+        void nearestCity(pos.coords.latitude, pos.coords.longitude).then((city) => { setBusy(false); setCandidate({ city, approx: false }); setMode('confirm') }).catch(() => fallbackToNetwork('Не нашли город рядом с тобой.'))
       },
       () => fallbackToNetwork('Без доступа к геопозиции определим город примерно.'),
       { timeout: 8000, maximumAge: 0 },
@@ -179,46 +178,9 @@ export function CityPage() {
 
   if (mode === 'confirm' && candidate) {
     const { city, approx } = candidate
-    const stats = cityStats(city.id)
-    const region = getRegion(city.regionCode)
-    return (
-      <>
-        <TopBar title="Твой город" backTo="/city" />
-        <main className="scr col g16">
-          <h2 className="t1">Это твой город?</h2>
-          <section className="card col g12" aria-label="Найденный город">
-            <div className="rw g12" style={{ alignItems: 'flex-start' }}>
-              <span className="oic"><Icon as={IPin} /></span>
-              <div className="col g4 f1">
-                <p className="ov">Твой город</p>
-                <p className="t3">{city.name}, {region?.name}</p>
-              </div>
-              <button type="button" className="lnk" onClick={() => setMode('manual')}>изменить</button>
-            </div>
-            {approx ? (
-              <div className="card2 rw g12" style={{ alignItems: 'flex-start' }}>
-                <span className="tag" style={{ background: 'var(--sf)' }}>примерно</span>
-                <p className="xs mu">
-                  {note ?? 'Определили неточно — по сети, а не по GPS.'} Если ты в другом месте, выбери город вручную.
-                </p>
-              </div>
-            ) : null}
-          </section>
-          <section className="card col g8" aria-label="Что рядом">
-            <h3 className="t3" style={{ fontSize: 14 }}>Что рядом с городом {city.name}</h3>
-            <div className="rw sb"><span className="b">В городе</span><b className="b num">{institutionsWord(stats.inCity)}</b></div>
-            <div className="rw sb"><span className="b">В регионе</span><b className="b num">{stats.inRegion}</b></div>
-            <div className="rw sb"><span className="b">В соседних регионах и рядом</span><b className="b num">{stats.inNear}</b></div>
-          </section>
-          <p className="xs mu rw g6"><Icon as={ICheck} size={16} />Координаты уже удалены. Сохранили только название города — в твоём браузере.</p>
-        </main>
-        <div className="foot">
-          <button type="button" className="btn btn-o" onClick={() => setMode('manual')}>Изменить</button>
-          <button type="button" className="btn btn-p" onClick={() => finish(city, approx)}>Всё верно</button>
-        </div>
-      </>
-    )
+    return <CityConfirmation city={city} approx={approx} note={note} setMode={setMode} finish={finish} />
   }
+
 
   return (
     <>
@@ -255,4 +217,48 @@ export function CityPage() {
       </main>
     </>
   )
+}
+
+function CityConfirmation({ city, approx, note, setMode, finish }: { city: City; approx: boolean; note?: string; setMode: (mode: Mode) => void; finish: (city: City, approx: boolean) => void }) {
+  const statsQuery = useQuery({ queryKey: ['city-stats', city.id], queryFn: () => cityStats(city.id) })
+  const stats = statsQuery.data
+  const region = getRegion(city.regionCode)
+    return (
+      <>
+        <TopBar title="Твой город" backTo="/city" />
+        <main className="scr col g16">
+          <h2 className="t1">Это твой город?</h2>
+          <section className="card col g12" aria-label="Найденный город">
+            <div className="rw g12" style={{ alignItems: 'flex-start' }}>
+              <span className="oic"><Icon as={IPin} /></span>
+              <div className="col g4 f1">
+                <p className="ov">Твой город</p>
+                <p className="t3">{city.name}, {region?.name}</p>
+              </div>
+              <button type="button" className="lnk" onClick={() => setMode('manual')}>изменить</button>
+            </div>
+            {approx ? (
+              <div className="card2 rw g12" style={{ alignItems: 'flex-start' }}>
+                <span className="tag" style={{ background: 'var(--sf)' }}>примерно</span>
+                <p className="xs mu">
+                  {note ?? 'Определили неточно — по сети, а не по GPS.'} Если ты в другом месте, выбери город вручную.
+                </p>
+              </div>
+            ) : null}
+          </section>
+          {statsQuery.isError ? <ErrorView onRetry={() => statsQuery.refetch()} /> : null}
+          <section className="card col g8" aria-label="Что рядом">
+            <h3 className="t3" style={{ fontSize: 14 }}>Что рядом с городом {city.name}</h3>
+            <div className="rw sb"><span className="b">В городе</span><b className="b num">{stats ? institutionsWord(stats.inCity) : '…'}</b></div>
+            <div className="rw sb"><span className="b">В регионе</span><b className="b num">{stats?.inRegion ?? '…'}</b></div>
+            <div className="rw sb"><span className="b">В соседних регионах и рядом</span><b className="b num">{stats?.inNear ?? '…'}</b></div>
+          </section>
+          <p className="xs mu rw g6"><Icon as={ICheck} size={16} />Координаты уже удалены. Сохранили только название города — в твоём браузере.</p>
+        </main>
+        <div className="foot">
+          <button type="button" className="btn btn-o" onClick={() => setMode('manual')}>Изменить</button>
+          <button type="button" className="btn btn-p" onClick={() => finish(city, approx)}>Всё верно</button>
+        </div>
+      </>
+    )
 }

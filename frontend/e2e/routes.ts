@@ -4,7 +4,7 @@ export const routes = ['/', '/search', '/map', '/compare', '/more', '/privacy', 
 export const profile = {
   v: 1,
   data: {
-    cityId: 'kaluga',
+    cityId: '1',
     cityConfirmed: true,
     status: 'g11',
     level: 'university',

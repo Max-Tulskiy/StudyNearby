@@ -21,7 +21,7 @@ export function ChanceExplainer({ open, onClose }: { open: boolean; onClose: () 
         <button type="button" className="ib" aria-label="Закрыть" onClick={onClose}><Icon as={IX} /></button>
       </div>
       <div className="sheet-body">
-        <p className="b mu">Сравниваем твои баллы с проходными за прошлые годы: берём до пяти лет, свежие учитываем сильнее. Это ориентир, а не прогноз.</p>
+        <p className="b mu">Сравниваем твои баллы с проходными за прошлые годы: берём до пяти лет, свежие учитываем сильнее. Если вуз не публиковал проходной балл, берём средний балл поступивших. Это ориентир, а не прогноз.</p>
         {rows.map(({ chance, text }) => (
           <div key={text} className="col g6">
             <div><ChanceBadge chance={chance} /></div>

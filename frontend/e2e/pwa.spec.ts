@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './api.ts'
 
 test('web manifest makes the app installable', async ({ page, request }) => {
   await page.goto('/')

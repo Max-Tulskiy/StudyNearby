@@ -38,13 +38,19 @@ export function Disclaimer() {
   )
 }
 
-/** Short explanation under the badge for the states that need one. */
+/** Short explanation under the badge for the states that need one (kept out of the badge, which stays one line). */
 export function chanceNote(chance: Chance): string | undefined {
   switch (chance.kind) {
     case 'below-minimum': return `${capital(subjectShort[chance.subject])}: балл ниже минимального для этой программы`
-    case 'few-data':
-      return `Есть только ${chance.lastYear} год: твоя сумма ${chance.above ? 'не ниже' : 'ниже'} проходного ${chance.lastPassing}. Процент не считаем.`
+    case 'few-data': {
+      const what = chance.estimatedFromAverage ? 'среднего балла поступивших' : 'проходного'
+      return `Есть только ${chance.lastYear} год: твоя сумма ${chance.above ? 'не ниже' : 'ниже'} ${what} ${chance.lastPassing}. Процент не считаем.`
+    }
     case 'no-data': return 'Программа новая или вуз не публиковал баллы.'
+    case 'high':
+    case 'medium':
+    case 'low':
+      return chance.estimatedFromAverage ? 'Оценка по среднему баллу поступивших: проходной балл вуз не публиковал.' : undefined
     default: return undefined
   }
 }

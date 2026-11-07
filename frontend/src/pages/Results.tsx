@@ -82,7 +82,7 @@ export function Results() {
 
   const query = useQuery({
     queryKey: ['recommend', profile, order],
-    queryFn: async () => ({ result: recommend(profile, order), relax: relaxationCounts(profile) }),
+    queryFn: async () => { const result = await recommend(profile, order); const relax = result.items.length ? { ownRegion: 0, nearRegions: 0, colleges: 0 } : await relaxationCounts(profile); return { result, relax } },
   })
 
   const missing = useMemo(

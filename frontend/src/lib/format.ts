@@ -16,6 +16,7 @@ const plural = (n: number, one: string, few: string, many: string) => {
 export const programsWord = (n: number) => `${n} ${plural(n, 'программа', 'программы', 'программ')}`
 export const institutionsWord = (n: number) => `${n} ${plural(n, 'заведение', 'заведения', 'заведений')}`
 export const placesWord = (n: number) => `${n} ${plural(n, 'бюджетное', 'бюджетных', 'бюджетных')}`
+export const totalPlacesWord = (n: number) => `${n} мест всего`
 
 export const longDate = (iso: string) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })

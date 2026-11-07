@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getCity, getRegion, institutionViews, type Filters } from '../data/api'
-import { regions } from '../data/fixtures'
+import { regionMap } from '../data/api'
 import { institutionTypeNames, sphereNames, subjectNames } from '../data/labels'
 import type { InstitutionType, Sphere, SubjectId } from '../data/types'
 import { institutionsWord } from '../lib/format'
@@ -120,7 +120,7 @@ export function FiltersSheet({ open, onClose, state, set, count }: { open: boole
           <label className="lbl" htmlFor="region">Регион</label>
           <select id="region" className="inp" value={state.region ?? ''} onChange={(e) => set({ ...state, region: e.target.value || undefined })}>
             <option value="">Любой</option>
-            {regions.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
+            {[...regionMap.values()].map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
           </select>
         </div>
         <fieldset className="col g8" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -165,11 +165,14 @@ export function Search() {
     setParams(written, { replace: true })
   }
 
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: ['institutions', profile.cityId, profile.regionCode, effective],
-    queryFn: async () => institutionViews(profile, toFilters(effective)),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => institutionViews(profile, toFilters(effective), pageParam),
+    getNextPageParam: (last, pages) => last.total > pages.flatMap((p) => p.items).length ? pages.length * 50 : undefined,
   })
-  const count = query.data?.length ?? 0
+  const items = query.data?.pages.flatMap((p) => p.items) ?? []
+  const count = query.data?.pages[0]?.total ?? 0
   const city = getCity(profile.cityId)
   const region = getRegion(city?.regionCode ?? profile.regionCode)
   const active = activeCount(state)
@@ -219,7 +222,8 @@ export function Search() {
         ) : null}
         {query.data && count > 0 ? (
           <div className="results" style={{ paddingBottom: 72 }}>
-            {query.data.map((v) => <InstitutionCard key={v.institution.id} view={v} />)}
+            {items.map((v) => <InstitutionCard key={v.institution.id} view={v} />)}
+            {query.hasNextPage ? <button type="button" className="btn btn-o" onClick={() => query.fetchNextPage()}>Показать ещё</button> : null}
           </div>
         ) : null}
       </main>

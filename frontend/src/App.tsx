@@ -1,4 +1,7 @@
 import { lazy, Suspense } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { fetchCity, loadReference } from './data/api'
+import { ErrorView } from './ui/States'
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Flow, Shell } from './layout/Shell'
@@ -18,7 +21,7 @@ import { Wizard } from './pages/Wizard'
 import { useProfile } from './state/profile'
 import { LoadingList } from './ui/States'
 
-// The map pulls in Leaflet, so it loads only when opened.
+// The map loads Yandex Maps, so it loads only when opened.
 const MapPage = lazy(() => import('./pages/MapPage'))
 
 /** Подбор tab: the start screen until the questionnaire is answered, then the results. */
@@ -39,6 +42,10 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  const profile = useProfile()
+  const startup = useQuery({ queryKey: ['reference', profile.cityId], queryFn: async () => { await loadReference(); if (profile.cityId) await fetchCity(profile.cityId); return true } })
+  if (startup.isPending) return <main className="page"><LoadingList /></main>
+  if (startup.isError) return <main className="page"><ErrorView onRetry={() => startup.refetch()} /></main>
   return (
     <>
     <ScrollToTop />

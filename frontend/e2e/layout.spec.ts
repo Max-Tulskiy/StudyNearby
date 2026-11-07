@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './api.ts'
 import { dataRoutes, withProfile } from './routes.ts'
 
 const viewports = [
@@ -28,7 +28,7 @@ for (const vp of viewports) {
           const result: string[] = []
           const all = document.querySelectorAll<HTMLElement>('a, button, input, select, textarea')
           for (const el of all) {
-            if (el.closest('.leaflet-container') && !el.matches('.pin, .leaflet-control-zoom a')) continue // map attribution links
+            if (el.closest('.ymap') && !el.matches('.ypin')) continue // the map's own copyright links
             if (el.matches('.skip, .sr-only')) continue
             // Links inside a sentence are exempt (WCAG 2.2 target size, inline exception).
             if (el.matches('a') && el.closest('p, li')) continue
@@ -72,8 +72,22 @@ test('phone: detail pages hide the bottom bar and offer their own action', async
   await expect(page.getByRole('button', { name: /сравнени/ })).toBeVisible()
 })
 
+for (const vp of viewports) {
+  test(`${vp.name}: total places are labelled without overflow`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height })
+    await page.addInitScript(withProfile)
+    await page.goto('/program/kgu-eco')
+    await expect(page.getByText('35 мест всего')).toBeVisible()
+    await expect(page.getByText('35 бюджетных')).toHaveCount(0)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}
+
 test('keyboard: every tab can be focused and activated', async ({ page }) => {
   await page.goto('/')
+  // The regions load before the shell is drawn; tab only once the navigation is there.
+  await expect(page.getByRole('navigation', { name: 'Основная навигация' })).toBeVisible()
   await page.keyboard.press('Tab') // skip link
   for (const label of ['Подбор', 'Поиск', 'Карта', 'Сравнение', 'Ещё']) {
     await page.keyboard.press('Tab')

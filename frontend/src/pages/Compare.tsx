@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useQueries } from '@tanstack/react-query'
 import { programView, type ProgramView } from '../data/api'
 import { formNames, subjectShort } from '../data/labels'
 import { num, rub } from '../lib/format'
@@ -8,7 +9,7 @@ import { ChanceBadge, Disclaimer } from '../ui/ChanceBadge'
 import { Icon } from '../ui/Icon'
 import { IX } from '../ui/icons'
 import { getProgram } from '../data/api'
-import { EmptyView } from '../ui/States'
+import { EmptyView, ErrorView, LoadingList } from '../ui/States'
 
 type Row = { label: string; cell: (v: ProgramView) => React.ReactNode; key?: (v: ProgramView) => string }
 
@@ -26,13 +27,14 @@ const rows: Row[] = [
     label: `Проходной`,
     cell: (v) => {
       const l = last(v)
-      return l ? `${v.program.groups.length ? l.passing : num(l.passing)} (${l.year})` : 'нет данных'
+      return l && (l.passing ?? l.average) !== null ? `${v.program.groups.length ? l.passing ?? l.average : num((l.passing ?? l.average)!)} (${l.year})` : 'нет данных'
     },
   },
-  { label: 'Бюджетных мест', cell: (v) => (last(v) ? String(last(v).places) : '—') },
+  { label: 'Бюджетных мест', cell: (v) => (last(v)?.places != null ? String(last(v).places) : '—') },
+  { label: 'Мест всего', cell: (v) => (last(v)?.places == null && last(v)?.totalPlaces != null ? String(last(v)!.totalPlaces) : '—') },
   { label: 'Стоимость', cell: (v) => (v.program.tuition ? `${rub(v.program.tuition)}/год` : '—') },
   { label: 'Форма', cell: (v) => formNames[v.program.form] },
-  { label: 'Общежитие', cell: (v) => (v.institution.dorm ? 'Есть' : 'Нет') },
+  { label: 'Общежитие', cell: (v) => (v.institution.dorm === null ? 'нет данных' : v.institution.dorm ? 'Есть' : 'Нет') },
   {
     label: 'Экзамены',
     cell: (v) => (v.program.groups.length ? v.program.groups.map((g) => g.subjects.map((s) => subjectShort[s]).join(' или ')).join(', ') : 'Нет, по аттестату'),
@@ -42,8 +44,11 @@ const rows: Row[] = [
 export function Compare() {
   const ids = useCompare()
   const profile = useProfile()
-  const views = ids.map((id) => getProgram(id)).filter((p) => p !== undefined).map((p) => programView(p, profile))
+  const queries = useQueries({ queries: ids.map((id) => ({ queryKey: ['program', id], queryFn: () => getProgram(id) })) })
+  const views = queries.flatMap((q) => q.data?.city ? [programView(q.data.program, profile, q.data.institution, q.data.city)] : [])
 
+  if (ids.length && queries.some((q) => q.isPending)) return <main className="page"><LoadingList /></main>
+  if (ids.length && queries.every((q) => q.isError)) return <main className="page"><ErrorView onRetry={() => { void Promise.all(queries.map((q) => q.refetch())) }} /></main>
   if (views.length === 0) {
     return (
       <main className="page col g16">
