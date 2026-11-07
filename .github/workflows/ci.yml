@@ -16,7 +16,7 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Database tests (migrations, geography loader and API) run against real PostGIS.
+    # Database tests run against real PostGIS, built from tests/schema.sql published by Harvester.
     services:
       postgres:
         image: postgis/postgis:16-3.4
@@ -40,34 +40,6 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - run: cd backend && uv sync --frozen
       - run: make check-backend
-
-  ingestion:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # The importer tests run against PostGIS migrated by the backend migrations.
-    services:
-      postgres:
-        image: postgis/postgis:16-3.4
-        env:
-          POSTGRES_USER: postupay
-          POSTGRES_PASSWORD: change-me
-          POSTGRES_DB: postupay
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postupay -d postupay"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-    env:
-      TEST_DATABASE_URL: postgresql+psycopg://postupay:change-me@127.0.0.1:5432/postupay
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      - run: cd ingestion && uv sync --frozen
-      - run: make check-ingestion
 
   frontend:
     runs-on: ubuntu-latest
@@ -115,7 +87,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - name: Start all services and wait until they are healthy
         run: |
           cp .env.example .env
@@ -124,9 +95,5 @@ jobs:
         run: |
           curl --fail --silent http://127.0.0.1:8000/api/health
           curl --fail --silent --output /dev/null http://127.0.0.1:5173/
-      - name: Migrations apply to an empty database and roll back
-        env:
-          TEST_DATABASE_URL: postgresql+psycopg://postupay:change-me@127.0.0.1:5432/postupay
-        run: cd backend && uv sync --frozen && uv run pytest tests/test_migrations.py -q
       - if: always()
         run: docker compose down -v

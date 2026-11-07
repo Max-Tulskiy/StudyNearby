@@ -4,11 +4,10 @@
 
 | Path | What |
 |---|---|
-| `backend/` | API (FastAPI), migrations (Alembic) |
-| `ingestion/` | data-collection worker |
+| `backend/` | API (FastAPI); reads the database, does not create it |
 | `frontend/` | web application (React, TypeScript, Vite, Tailwind) |
 | `db/` | PostgreSQL 16 + PostGIS image |
-| `docker-compose.yml` | local environment: `db`, `api`, `worker`, `frontend` |
+| `docker-compose.yml` | local environment: `db`, `api`, `frontend` |
 | `Makefile` | the same checks locally and in CI |
 
 ## Prerequisites
@@ -37,7 +36,7 @@ docker compose up --build -d --wait
 
 ```bash
 make install  # once: dependencies from the lock files
-make check    # lint, types and unit tests for backend, ingestion and frontend, plus a build
+make check    # lint, types and unit tests for backend and frontend, plus a build
 make e2e      # browser tests (needs: cd frontend && npx playwright install chromium)
 ```
 
@@ -45,101 +44,44 @@ If `uv` is not on `PATH`, pass it: `make check UV=/path/to/uv`.
 Frontend budgets (LCP <= 2.5 s, accessibility >= 90) are checked with `npm run lighthouse`
 in `frontend/`; set `CHROME_PATH` to a Chrome/Chromium binary if none is installed.
 
-## Database migrations
+## The database
 
-Migrations live in `backend/migrations/versions/`. Run these commands from `backend/` with
-the database from compose running and `DATABASE_URL` pointing at it:
-
-```bash
-export DATABASE_URL="postgresql+psycopg://postupay:<password>@127.0.0.1:5432/postupay"
-uv run alembic upgrade head                    # apply all migrations
-uv run alembic current                         # show the current revision
-uv run alembic revision -m "add regions"       # create an empty migration to fill in
-uv run alembic downgrade -1                    # roll back one migration
-```
-
-Every migration needs a working `downgrade()`. `backend/tests/test_migrations.py` applies all
-migrations to an empty database, checks that PostGIS and `pg_trgm` are present, rolls back to
-nothing and applies again. It runs when `TEST_DATABASE_URL` is set (always in CI):
+The product only reads the database. Its schema, reference geography, the register of
+institutions and the admission data are prepared by a separate project, **Harvester**
+(`../Harvester`), which hands over a dump. Load it into the database from compose:
 
 ```bash
-TEST_DATABASE_URL="$DATABASE_URL" uv run pytest tests/test_migrations.py
+make up
+make restore-db FILE=../Database-raw/postupay-2026-11-07.dump
 ```
 
-Use an empty database for this test, because it drops the extensions.
+A change of the schema is made in Harvester (a migration there), then `make publish-schema` in
+Harvester refreshes `backend/tests/schema.sql` and `backend/tests/geography.sql` here, and the
+SQLAlchemy models in `backend/app/*/models.py` are brought in line with it.
 
-## Reference data
-
-Regions, cities, borders and hubs live as CSV files in `backend/data/geography/`; see
-`docs/data-sources.md` for sources and licences. After `make up` (migrations applied) load them
-with `make load-geography`; running it again changes nothing. Database tests
-(`tests/test_geography_db.py`, `tests/test_migrations.py`) need an **empty separate** database:
+Database tests build their database from those two files. They need an **empty separate**
+database, because they replace everything in it:
 
 ```bash
 docker compose exec db createdb -U postupay postupay_test
 export TEST_DATABASE_URL="postgresql+psycopg://postupay:<password>@127.0.0.1:5432/postupay_test"
 ```
 
-## Importing the register of institutions
-
-The list of colleges and universities comes from the Rosobrnadzor register of accredited
-organisations (`docs/data-sources.md`). Download the XML file from
-`isga.obrnadzor.gov.ru/accredreestr/opendata/` (a Russian address may be needed), keep it
-**outside git** (the folder `data-samples/` is ignored) and import it:
-
-```bash
-make up && make load-geography                 # database, migrations, regions and cities
-make ingest-registry FILE=data-samples/<file>.xml
-```
-
-or from the host, without Docker for the worker:
-`cd ingestion && DATABASE_URL=... uv run python -m worker.cli ingest registry --file <file>`.
-It takes about 25 seconds and prints the counts of added, updated and deactivated records and
-the first rejections; every run is also stored in the tables `import_runs` and
-`import_rejections`. Running it again on the same file changes nothing. A file with a different
-structure stops the import before anything is written. The ingestion tests need the same
-separate test database as the backend (see "Reference data" above); they apply the backend
-migrations themselves.
-
-## Front-end: design and demo data
+## Front-end: design and catalog API
 
 - **Design source.** The screens come from the Claude Design export kept in `design/mockups/`
   (open `Main.dc.html` for the clickable prototype; `DesignSystem.dc.html` is the style sheet
   of components). Its stylesheet was ported to `frontend/src/styles/ds.css`, app layout lives in
   `frontend/src/styles/layout.css`. There is no Tailwind.
-- **Demo data.** Until the API exists the screens read `frontend/src/data/fixtures.ts`. Institution
-  and programme names are real, **every number is invented**. `frontend/src/data/api.ts` is the
-  only module the screens call; the real API replaces its function bodies. The same applies to
-  `frontend/src/lib/chance.ts`, which will move into the API.
-- **Student data** is kept in `localStorage` (`postupay.profile`, `postupay.compare`) and never sent
-  anywhere by the demo layer.
-- **Map tiles** come from `VITE_TILE_URL` (default: the public OpenStreetMap server, fine for
-  development only; production needs a tile provider and the matching content security policy).
+- **Catalog data.** Screens request `/api` endpoints through `frontend/src/data/api.ts`; the Vite dev server proxies them to the backend. Reference regions and the saved city load before routes render. Admission chance and student scores remain in the browser.
+- **Tests.** Unit and browser tests mock the catalog API with contract-shaped data in `frontend/src/test/fixtures/`. The fixture institutions retain their real names and coordinates, while scores, places, and prices are invented. Tests do not need a running backend.
+- **Student data** is kept in `localStorage` (`postupay.profile`, `postupay.compare`); scores are not sent to the API.
+- **Map** is Yandex Maps JS API v3. It needs a key in `VITE_YANDEX_MAPS_API_KEY` (in `.env`, passed
+  to the dev server by compose): developer.tech.yandex.ru → «JavaScript API и HTTP Геокодер», with
+  `localhost` in «Ограничение по HTTP Referer» (without it the key does not work; the field takes
+  domain names only, so open the app as http://localhost:5173, not 127.0.0.1). Leave «Ограничение
+  по IP-адресам» empty: it checks the browser's public address.
+  Without a key the map screen says so and the list view still works. Free use requires an open
+  service, the Yandex logo and copyright kept visible and the daily request limit respected.
 - **Commands:** `npm test` (unit and screen tests), `npm run test:e2e` (browser tests incl.
   accessibility and the main flow), `npm run lighthouse` (budgets).
-
-## Collecting admission data from institution websites
-
-```
-make ingest-admissions REGION=RU-KLU
-```
-
-The run goes through the institutions of one region that have a website: it finds their admission
-pages, fetches them politely (robots.txt, a pause between requests to one site), skips pages whose
-content did not change, and extracts passing scores, places, tuition and exam groups with a language
-model. Every value is kept only if the page contains the quote the model gave for it. Records that
-break a validation rule are stored unpublished and put in the review queue; a corrected figure keeps
-its earlier value in `admission_stat_history`.
-
-Settings in `.env`:
-
-- `CRAWLER_CONTACT` (required): an address that site owners can write to. It goes into the
-  User-Agent of every request, and the run refuses to start without it.
-- `ANTHROPIC_API_KEY` (optional): without it the run only finds and fetches pages and reports how many
-  wait for extraction.
-- `EXTRACTION_TOKEN_LIMIT`: the most tokens one run may spend; when it is reached the rest is left for
-  the next run.
-
-The summary line at the end shows what happened: pages fetched and unchanged, institutions that need
-a manual source (no admission page found), extractions done and failed, facts discarded for lack of a
-matching quote, records queued for review, and tokens spent.

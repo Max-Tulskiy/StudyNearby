@@ -1,88 +1,20 @@
-"""Loader and API against a real PostGIS database (see test_migrations for the setup)."""
+"""The geography API against a real PostGIS database with the published reference data."""
 
-import os
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select, text
-from sqlalchemy.orm import Session
 
-from app.geography.dataset import Dataset, GeographyDataError, load_dataset
-from app.geography.loader import load_geography
-from app.geography.models import City, Region, RegionBorder
 from app.main import create_app
+from tests.database import needs_database, use_database
 
-DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
-
-pytestmark = pytest.mark.skipif(
-    DATABASE_URL is None and not os.environ.get("CI"),
-    reason="TEST_DATABASE_URL is not set",
-)
+pytestmark = needs_database
 
 
 @pytest.fixture
-def session(monkeypatch: pytest.MonkeyPatch) -> Iterator[Session]:
-    assert DATABASE_URL is not None
-    monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
-    backend_dir = Path(__file__).resolve().parent.parent
-    config = Config(str(backend_dir / "alembic.ini"))
-    config.set_main_option("script_location", str(backend_dir / "migrations"))
-    command.upgrade(config, "head")
-    engine = create_engine(DATABASE_URL)
-    with Session(engine) as db:
-        # Other tests leave institutions behind that point at cities; start without them.
-        db.execute(
-            text(
-                "TRUNCATE import_rejections, import_runs, programs, institutions, "
-                "fields_of_study, sources RESTART IDENTITY CASCADE"
-            )
-        )
-        db.commit()
-        load_geography(db)
-        yield db
-
-
-@pytest.fixture
-def client(session: Session) -> TestClient:  # noqa: ARG001 - data must be loaded first
-    return TestClient(create_app())
-
-
-def test_loader_is_idempotent(session: Session) -> None:
-    before = (
-        session.scalar(select(func.count()).select_from(City)),
-        session.scalar(select(func.count()).select_from(Region)),
-        session.scalar(select(func.count()).select_from(RegionBorder)),
-    )
-    load_geography(session)
-    after = (
-        session.scalar(select(func.count()).select_from(City)),
-        session.scalar(select(func.count()).select_from(Region)),
-        session.scalar(select(func.count()).select_from(RegionBorder)),
-    )
-    assert before == after
-    assert before[0] and before[1] == 89
-
-
-def test_kaluga_is_stored_with_region_and_point(session: Session) -> None:
-    city = session.scalars(select(City).where(City.name == "Калуга")).one()
-    assert city.region_code == "RU-KLU"
-    # The generated geography column agrees with lat/lon.
-    lon = session.scalar(
-        text("SELECT ST_X(location::geometry) FROM cities WHERE id = :i"), {"i": city.id}
-    )
-    assert lon == pytest.approx(city.lon)
-
-
-def test_loader_rejects_invalid_data_and_keeps_old_rows(session: Session) -> None:
-    broken: Dataset = load_dataset()
-    broken.hubs.add(("RU-KLU", "RU-NOPE"))
-    with pytest.raises(GeographyDataError, match="RU-NOPE"):
-        load_geography(session, broken)
-    assert session.scalar(select(func.count()).select_from(Region)) == 89
+def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    use_database(monkeypatch)
+    yield TestClient(create_app())
 
 
 def test_regions_endpoint_lists_neighbours_and_hubs(client: TestClient) -> None:
@@ -102,7 +34,7 @@ def test_region_cities_endpoint(client: TestClient) -> None:
     assert response.status_code == 200
     cities = response.json()
     assert cities[0]["name"] == "Калуга"  # largest first
-    assert {c["region_code"] for c in cities} == {"RU-KLU"}
+    assert {c["regionCode"] for c in cities} == {"RU-KLU"}
 
 
 def test_unknown_region_returns_russian_error(client: TestClient) -> None:
@@ -126,7 +58,7 @@ def test_city_search_finds_the_city(client: TestClient, query: str, expected: st
     names = [c["name"] for c in response.json()]
     assert expected in names[:3]
     first = response.json()[0]
-    assert {"id", "name", "region_code", "region_name", "lat", "lon"} <= first.keys()
+    assert {"id", "name", "regionCode", "regionName", "lat", "lon"} <= first.keys()
 
 
 def test_city_search_without_match_is_empty(client: TestClient) -> None:

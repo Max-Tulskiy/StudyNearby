@@ -10,20 +10,24 @@ Needs Docker Desktop, Node.js 24 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 cp .env.example .env                       # then change POSTGRES_PASSWORD
-docker compose up --build -d --wait        # db, api, worker, frontend
+docker compose up --build -d --wait        # db, api, frontend
+make restore-db FILE=../Database-raw/postupay-2026-11-07.dump   # the prepared database
 open http://127.0.0.1:5173
-make install                               # dependencies of backend, ingestion, frontend
+make install                               # dependencies of backend and frontend
 make check                                 # lint, types, unit tests, build
 ```
 
 More in [docs/development.md](docs/development.md).
+
+The database is prepared by a separate project, **Harvester** (`../Harvester`): schema,
+reference geography, the register of institutions and admission data. This project only reads it.
 
 ## Where things are
 
 | Path | What |
 |---|---|
 | `openspec/config.yaml` | project context and rules for specs/tasks |
-| `openspec/changes/` | 14 planned changes, each with proposal, spec deltas, tasks (and design where needed) |
+| `openspec/changes/` | planned changes of the product (the data changes are in Harvester), each with proposal, spec deltas, tasks (and design where needed) |
 | `openspec/specs/` | current specs (filled when changes are archived) |
 | `docs/requirements-brief.md` | requirements brief the specs were derived from |
 | `docs/traceability.md` | which change covers which requirement |
@@ -34,12 +38,12 @@ More in [docs/development.md](docs/development.md).
 1. `bootstrap-platform`
 2. `add-devsecops-pipeline` — SAST, SCA, DAST, secret scanning in GitHub Actions; guards everything after it
 3. `add-reference-geography`
-4. `add-registry-import`
+4. `add-registry-import` (in Harvester)
 5. `add-location-detection`
 6. `add-institution-catalog` — first usable product (nationwide catalog, nearest first)
-7. `add-admissions-ingestion`
-8. `add-review-console`
-9. `add-data-refresh`
+7. `add-admissions-ingestion` (in Harvester)
+8. `add-review-console` (in Harvester)
+9. `add-data-refresh` (in Harvester)
 10. `add-student-onboarding`
 11. `add-program-recommendation`
 12. `add-admission-chance`

@@ -2,17 +2,23 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, literal_column, or_, select
+from sqlalchemy.orm import Session, aliased
 
+from app.catalog.models import Institution
 from app.db import get_session
 from app.errors import ApiError
-from app.geography.dataset import normalize_name
 from app.geography.models import City, Region, RegionBorder, RegionHub
+from app.provenance import published_only
 
 router = APIRouter(prefix="/api", tags=["geography"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def normalize_name(name: str) -> str:
+    """Search form of a name: lower case, "ё" equal to "е" (as stored in `name_normalized`)."""
+    return name.strip().lower().replace("ё", "е")
 
 
 class RegionOut(BaseModel):
@@ -22,21 +28,21 @@ class RegionOut(BaseModel):
     hubs: list[str]
 
 
-class CityOut(BaseModel):
-    id: int
+class CityContractOut(BaseModel):
+    id: str
     name: str
-    region_code: str
-    region_name: str
+    regionCode: str
+    regionName: str
     lat: float
     lon: float
 
 
-def _city_out(city: City, region_name: str) -> CityOut:
-    return CityOut(
-        id=city.id,
+def city_contract(city: City, region_name: str) -> CityContractOut:
+    return CityContractOut(
+        id=str(city.id),
         name=city.name,
-        region_code=city.region_code,
-        region_name=region_name,
+        regionCode=city.region_code,
+        regionName=region_name,
         lat=city.lat,
         lon=city.lon,
     )
@@ -63,14 +69,14 @@ def list_regions(session: SessionDep) -> list[RegionOut]:
 
 
 @router.get("/regions/{code}/cities")
-def list_region_cities(code: str, session: SessionDep) -> list[CityOut]:
+def list_region_cities(code: str, session: SessionDep) -> list[CityContractOut]:
     region = session.get(Region, code)
     if region is None:
         raise ApiError(404, "region_not_found", "Регион не найден")
     cities = session.scalars(
         select(City).where(City.region_code == code).order_by(City.population.desc(), City.name)
     )
-    return [_city_out(c, region.name) for c in cities]
+    return [city_contract(c, region.name) for c in cities]
 
 
 @router.get("/cities")
@@ -78,7 +84,7 @@ def search_cities(
     session: SessionDep,
     q: Annotated[str, Query(min_length=2, max_length=100)],
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-) -> list[CityOut]:
+) -> list[CityContractOut]:
     """Typo-tolerant search: prefix matches first, then trigram similarity, then size."""
     needle = normalize_name(q)
     prefix = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
@@ -95,4 +101,55 @@ def search_cities(
         )
         .limit(limit)
     ).all()
-    return [_city_out(city, region_name) for city, region_name in rows]
+    return [city_contract(city, region_name) for city, region_name in rows]
+
+
+@router.get("/cities/nearest")
+def nearest_city(
+    session: SessionDep,
+    lat: Annotated[float, Query(ge=-90, le=90)],
+    lon: Annotated[float, Query(ge=-180, le=180)],
+) -> CityContractOut:
+    distance = func.ST_Distance(
+        literal_column("cities.location"),
+        func.ST_GeogFromText(func.concat("SRID=4326;POINT(", lon, " ", lat, ")")),
+    )
+    row = session.execute(
+        select(City, Region.name).join(Region).order_by(distance).limit(1)
+    ).first()
+    if row is None:
+        raise ApiError(404, "city_not_found", "Город не найден")
+    return city_contract(*row)
+
+
+@router.get("/cities/{city_id}/stats")
+def city_stats(city_id: int, session: SessionDep) -> dict[str, int]:
+    city = session.get(City, city_id)
+    if city is None:
+        raise ApiError(404, "city_not_found", "Город не найден")
+    near = (
+        select(RegionBorder.neighbour_code.label("code"))
+        .where(RegionBorder.region_code == city.region_code)
+        .union(select(RegionHub.hub_code).where(RegionHub.region_code == city.region_code))
+    )
+    institution_city = aliased(City)
+    actual_region = func.coalesce(Institution.region_code, institution_city.region_code)
+    base = published_only(
+        select(func.count(Institution.id))
+        .outerjoin(institution_city, institution_city.id == Institution.city_id)
+        .where(Institution.active.is_(True)),
+        Institution,
+    )
+    return {
+        "inCity": session.scalar(base.where(Institution.city_id == city.id)) or 0,
+        "inRegion": session.scalar(base.where(actual_region == city.region_code)) or 0,
+        "inNear": session.scalar(base.where(actual_region.in_(near))) or 0,
+    }
+
+
+@router.get("/cities/{city_id}")
+def get_city(city_id: int, session: SessionDep) -> CityContractOut:
+    row = session.execute(select(City, Region.name).join(Region).where(City.id == city_id)).first()
+    if row is None:
+        raise ApiError(404, "city_not_found", "Город не найден")
+    return city_contract(*row)

@@ -10,6 +10,12 @@ context: |
   Users: students (mobile-first, main audience), teachers and school psychologists,
   parents.
 
+  Boundary: this repository is the product (API and web application) and only reads the
+  database. A separate project, Harvester, owns the schema (migrations), the reference
+  geography, the register import, the collection of admission data, the review of
+  doubtful records and the refresh; it hands over a dump and `schema.sql`, kept here in
+  backend/tests/ for the database tests. Changes of data or schema are specified there.
+
   Hard constraints (apply to every change):
   - No personal data is stored on the server. The student profile lives only in the
     browser (localStorage). The server may receive profile values in a request but must
@@ -30,9 +36,8 @@ context: |
     disclaimer.
 
   Stack (decisions live in design.md files, not in specs): React + TypeScript + Vite,
-  Tailwind CSS + shadcn/ui, TanStack Query, PWA; FastAPI + Pydantic + SQLAlchemy 2 +
-  Alembic; PostgreSQL 16 + PostGIS + pg_trgm; Python ingestion worker (httpx,
-  Playwright, pdfplumber, Anthropic SDK); APScheduler; Docker Compose.
+  Tailwind CSS + shadcn/ui, TanStack Query, PWA; FastAPI + Pydantic + SQLAlchemy 2;
+  PostgreSQL 16 + PostGIS + pg_trgm (prepared by Harvester); Docker Compose.
 
   Glossary: KCP (КЦП) = control figures of admission, i.e. number of budget places;
   passing score (проходной балл) = lowest score among applicants admitted to a budget

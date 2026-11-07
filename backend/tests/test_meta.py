@@ -1,35 +1,22 @@
-"""GET /api/meta against a real database (see test_migrations for the setup)."""
+"""GET /api/meta against a real database."""
 
-import os
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from app.main import create_app
+from tests.database import needs_database, use_database
 
-DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
-
-pytestmark = pytest.mark.skipif(
-    DATABASE_URL is None and not os.environ.get("CI"),
-    reason="TEST_DATABASE_URL is not set",
-)
+pytestmark = needs_database
 
 
 @pytest.fixture
 def session(monkeypatch: pytest.MonkeyPatch) -> Iterator[Session]:
-    assert DATABASE_URL is not None
-    monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
-    backend_dir = Path(__file__).resolve().parent.parent
-    config = Config(str(backend_dir / "alembic.ini"))
-    config.set_main_option("script_location", str(backend_dir / "migrations"))
-    command.upgrade(config, "head")
-    with Session(create_engine(DATABASE_URL)) as db:
+    url = use_database(monkeypatch)
+    with Session(create_engine(url)) as db:
         db.execute(
             text("TRUNCATE import_rejections, import_runs, sources RESTART IDENTITY CASCADE")
         )
