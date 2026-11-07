@@ -2,7 +2,7 @@
 # `uv` must be on PATH, or pass UV=/path/to/uv.
 UV ?= uv
 
-.PHONY: install check check-backend check-ingestion check-frontend e2e up down load-geography ingest-registry
+.PHONY: install check check-backend check-ingestion check-frontend e2e up down load-geography ingest-registry ingest-admissions
 
 # Install dependencies of all three parts from their lock files.
 install:
@@ -42,3 +42,9 @@ load-geography:
 ingest-registry:
 	docker compose cp "$(FILE)" worker:/tmp/register.xml
 	docker compose exec worker python -m worker.cli ingest registry --file /tmp/register.xml
+
+# Collect admission data from the websites of one region's institutions:
+#   make ingest-admissions REGION=RU-KLU
+# Needs CRAWLER_CONTACT in .env; without ANTHROPIC_API_KEY it only finds and fetches pages.
+ingest-admissions:
+	docker compose exec worker python -m worker.cli ingest admissions --region "$(REGION)"

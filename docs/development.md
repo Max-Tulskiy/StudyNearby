@@ -117,3 +117,29 @@ migrations themselves.
   development only; production needs a tile provider and the matching content security policy).
 - **Commands:** `npm test` (unit and screen tests), `npm run test:e2e` (browser tests incl.
   accessibility and the main flow), `npm run lighthouse` (budgets).
+
+## Collecting admission data from institution websites
+
+```
+make ingest-admissions REGION=RU-KLU
+```
+
+The run goes through the institutions of one region that have a website: it finds their admission
+pages, fetches them politely (robots.txt, a pause between requests to one site), skips pages whose
+content did not change, and extracts passing scores, places, tuition and exam groups with a language
+model. Every value is kept only if the page contains the quote the model gave for it. Records that
+break a validation rule are stored unpublished and put in the review queue; a corrected figure keeps
+its earlier value in `admission_stat_history`.
+
+Settings in `.env`:
+
+- `CRAWLER_CONTACT` (required): an address that site owners can write to. It goes into the
+  User-Agent of every request, and the run refuses to start without it.
+- `ANTHROPIC_API_KEY` (optional): without it the run only finds and fetches pages and reports how many
+  wait for extraction.
+- `EXTRACTION_TOKEN_LIMIT`: the most tokens one run may spend; when it is reached the rest is left for
+  the next run.
+
+The summary line at the end shows what happened: pages fetched and unchanged, institutions that need
+a manual source (no admission page found), extractions done and failed, facts discarded for lack of a
+matching quote, records queued for review, and tokens spent.
