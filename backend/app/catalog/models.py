@@ -70,6 +70,23 @@ class Program(ProvenanceMixin, Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class AccreditedGroup(ProvenanceMixin, Base):
+    """A group of specialities ("09.00.00") an organisation is accredited for (migration 0007)."""
+
+    __tablename__ = "accredited_groups"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    institution_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("institutions.id", ondelete="CASCADE")
+    )
+    code: Mapped[str] = mapped_column(Text)
+    level: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text, default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class ImportRun(Base):
     __tablename__ = "import_runs"
 
