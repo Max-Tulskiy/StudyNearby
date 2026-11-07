@@ -65,8 +65,20 @@ The system SHALL show only a comparison with last year's passing score, without 
 - **THEN** the card states whether the student's score is above or below it and shows no percentage
 
 #### Scenario: No history
-- **WHEN** no passing score is known
+- **WHEN** neither a passing score nor an average score of admitted students is known
 - **THEN** the card shows "нет данных о прошлых годах" and no chance
+
+### Requirement: Estimate from the average score
+The system SHALL, for a programme with no passing score of any year but with average scores of admitted students, forecast from those average scores, SHALL use a spread of at least 15 points (0.3 for certificate averages), and SHALL label the card "оценка по среднему баллу поступивших".
+
+#### Scenario: Only the average is known
+- **WHEN** a programme has no passing score and its average score of admitted students is 215
+- **THEN** the forecast is based on 215 with a spread of at least 15
+- **AND** the card states that the estimate rests on the average score
+
+#### Scenario: Passing scores exist
+- **WHEN** a programme has passing scores of earlier years
+- **THEN** the average score is not used for the forecast
 
 ### Requirement: Below minimum subject score
 The system SHALL report "не допускаешься к конкурсу" instead of a chance when the student's score in any required subject is below the programme's minimum.
