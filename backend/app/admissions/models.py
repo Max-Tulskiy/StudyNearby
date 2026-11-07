@@ -108,6 +108,7 @@ class AdmissionStat(ProvenanceMixin, Base):
     )
     year: Mapped[int] = mapped_column(Integer)
     study_form: Mapped[str] = mapped_column(Text, default="full_time")
+    entry_base: Mapped[str] = mapped_column(Text, default="any")
     score_kind: Mapped[str] = mapped_column(Text)
     budget_places: Mapped[int | None] = mapped_column(Integer)
     paid_places: Mapped[int | None] = mapped_column(Integer)
