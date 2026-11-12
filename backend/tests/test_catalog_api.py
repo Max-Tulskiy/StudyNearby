@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.main import create_app
 from tests.database import needs_database, use_database
+from tests.seed import seed, stat
 
 pytestmark = needs_database
 
@@ -23,52 +24,6 @@ def db(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[Session, TestClient]]:
         session.rollback()
         session.execute(text("TRUNCATE sources, institutions, subjects CASCADE"))
         session.commit()
-
-
-def seed(session: Session) -> tuple[int, int, int]:
-    source = session.execute(
-        text(
-            "INSERT INTO sources (code, name, url, kind) "
-            "VALUES ('s', 'Источник', 'https://example.org', 'website') RETURNING id"
-        )
-    ).scalar_one()
-    city = session.execute(text("SELECT id FROM cities WHERE name = 'Калуга' LIMIT 1")).scalar_one()
-    institution = session.execute(
-        text(
-            "INSERT INTO institutions (registry_key, name, short_name, type, region_code, "
-            "city_id, source_id, retrieved_at, published, lat, lon) "
-            "VALUES ('i1', 'Калужский университет', 'КалГУ', 'university', 'RU-KLU', "
-            ":city, :source, now(), true, 54.5, 36.3) RETURNING id"
-        ),
-        {"city": city, "source": source},
-    ).scalar_one()
-    program = session.execute(
-        text(
-            "INSERT INTO programs (institution_id, code, level, name, duration, source_id, "
-            "retrieved_at, published) VALUES (:i, '09.03.01', 'bachelor', 'Информатика', "
-            "'4 года', :s, now(), true) RETURNING id"
-        ),
-        {"i": institution, "s": source},
-    ).scalar_one()
-    return int(source), int(institution), int(program)
-
-
-def stat(
-    session: Session,
-    program: int,
-    source: int,
-    year: int,
-    form: str = "full_time",
-    published: bool = True,
-) -> None:
-    session.execute(
-        text(
-            "INSERT INTO admission_stats (program_id, year, study_form, entry_base, score_kind, "
-            "budget_places, passing_score, source_id, retrieved_at, published) "
-            "VALUES (:p, :y, :f, 'grade11', 'exam_sum', 20, 230, :s, now(), :pub)"
-        ),
-        {"p": program, "y": year, "f": form, "s": source, "pub": published},
-    )
 
 
 def test_institution_variants_history_and_source(db: tuple[Session, TestClient]) -> None:
