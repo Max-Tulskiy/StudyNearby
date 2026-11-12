@@ -21,6 +21,10 @@ from app.provenance import published_only
 router = APIRouter(prefix="/api", tags=["catalog"])
 SessionDep = Annotated[Session, Depends(get_session)]
 LEVELS = ("spo", "bachelor", "specialist")
+# Every search word adds a correlated subquery and several fuzzy predicates, so the length of
+# `q` and the number of distinct words that reach SQL are bounded.
+SEARCH_MAX_LENGTH = 100
+SEARCH_MAX_WORDS = 5
 FORMS = {"full_time": "full", "mixed": "part", "part_time": "extramural"}
 REVERSE_FORMS = {value: key for key, value in FORMS.items()}
 EXAM_NAMES = {
@@ -161,6 +165,18 @@ def _subject(name: str) -> str | None:
     ):
         return "eng"
     return None
+
+
+def search_words(q: str) -> list[str]:
+    """Distinct normalised words of a catalogue query, at most SEARCH_MAX_WORDS of them."""
+    needle = q.strip().lower().replace("ё", "е")
+    return list(dict.fromkeys(needle.split()))[:SEARCH_MAX_WORDS]
+
+
+def like_pattern(word: str) -> str:
+    """A `%word%` pattern in which `%`, `_` and `\\` from the user match literally."""
+    escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
 
 
 def _subject_matches(subjects: list[str], *, include_special: bool = False) -> Any:
@@ -464,7 +480,7 @@ def list_institutions(
     cityId: int | None = None,
     region: str | None = None,
     scope: str = "all",
-    q: str | None = None,
+    q: Annotated[str | None, Query(max_length=SEARCH_MAX_LENGTH)] = None,
     type: Annotated[list[str] | None, Query()] = None,
     base: int | None = None,
     budget: bool = False,
@@ -490,26 +506,31 @@ def list_institutions(
     if budget:
         query = query.where(budget_sum > 0)
     if q:
-        needle = q.strip().lower().replace("ё", "е")
-        words = [word for word in needle.split() if word]
-        for word in words:
-            pattern = f"%{word}%"
+        for word in search_words(q):
+            pattern = like_pattern(word)
             program_match = exists(
                 published_only(
                     select(Program.id).where(
                         Program.institution_id == Institution.id,
                         Program.active.is_(True),
                         Program.level.in_(LEVELS),
-                        or_(Program.name.ilike(pattern), func.similarity(Program.name, word) > 0.2),
+                        or_(
+                            Program.name.ilike(pattern, escape="\\"),
+                            func.similarity(Program.name, word) > 0.2,
+                        ),
                     ),
                     Program,
                 )
             )
             query = query.where(
                 or_(
-                    func.replace(func.lower(Institution.name), "ё", "е").ilike(pattern),
-                    func.replace(func.lower(Institution.short_name), "ё", "е").ilike(pattern),
-                    City.name_normalized.ilike(pattern),
+                    func.replace(func.lower(Institution.name), "ё", "е").ilike(
+                        pattern, escape="\\"
+                    ),
+                    func.replace(func.lower(Institution.short_name), "ё", "е").ilike(
+                        pattern, escape="\\"
+                    ),
+                    City.name_normalized.ilike(pattern, escape="\\"),
                     func.similarity(Institution.name, word) > 0.2,
                     func.similarity(Institution.short_name, word) > 0.2,
                     program_match,

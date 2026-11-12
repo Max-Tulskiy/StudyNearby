@@ -234,3 +234,16 @@ def test_search_scope_type_and_tier_order(db: tuple[Session, TestClient]) -> Non
     assert [item["tier"] for item in near["items"]] == [0, 1]
     assert client.get("/api/institutions", params={"type": "college"}).json()["total"] == 1
     assert client.get("/api/institutions", params={"q": "Калужскй"}).json()["total"] == 1
+
+
+def test_search_query_is_bounded_and_wildcards_are_literal(db: tuple[Session, TestClient]) -> None:
+    session, client = db
+    seed(session)
+    session.commit()
+    too_long = client.get("/api/institutions", params={"q": "а" * 101})
+    assert too_long.status_code == 422
+    # Only the first five distinct words reach SQL: the sixth, matching nothing, is dropped.
+    capped = "калуж универ калуж кал ский тет нетакогослова"
+    assert client.get("/api/institutions", params={"q": capped}).json()["total"] == 1
+    assert client.get("/api/institutions", params={"q": "%"}).json()["total"] == 0
+    assert client.get("/api/institutions", params={"q": "_"}).json()["total"] == 0

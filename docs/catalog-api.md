@@ -99,7 +99,8 @@ city.
 
 `GET /api/institutions` parameters: `cityId`, `region`, `scope=own|near|all` (own: tier 0, near:
 tier ≤ 2; ignored without a place), `q` (words in the name, short name, city or programme names;
-typo-tolerant with pg_trgm), `type` (repeatable), `base=9|11`, `budget=true` (budget places in
+typo-tolerant with pg_trgm; at most 100 characters, longer is 422; only the first 5 distinct words
+are used; `%` and `_` match literally), `type` (repeatable), `base=9|11`, `budget=true` (budget places in
 the latest year), `sphere` and `subject` (repeatable, any of), `inRegion` (a region code),
 `limit` (default 50, max 200), `offset`. Order: tier, distance, `detail = full` first, name.
 

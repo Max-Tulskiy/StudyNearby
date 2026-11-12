@@ -38,11 +38,14 @@ export const scopeLabels: { id: Filters['scope']; label: string }[] = [
   { id: 'all', label: 'Вся Россия' },
 ]
 
+/** The API rejects longer queries (backend SEARCH_MAX_LENGTH). */
+export const QUERY_MAX_LENGTH = 100
+
 /** The address reflects the filters so a copied link opens the same list. */
 export function readState(p: URLSearchParams, hasPlace: boolean): State {
   const list = <T extends string>(k: string) => (p.get(k) ? (p.get(k)!.split(',') as T[]) : [])
   return {
-    q: p.get('q') ?? '',
+    q: (p.get('q') ?? '').slice(0, QUERY_MAX_LENGTH),
     scope: (p.get('scope') as Filters['scope']) ?? (hasPlace ? 'near' : 'all'),
     types: list<InstitutionType>('type'),
     base: p.get('base') === '9' ? 9 : p.get('base') === '11' ? 11 : undefined,
@@ -188,6 +191,7 @@ export function Search() {
             aria-label="Вуз, колледж или профессия"
             placeholder="Вуз, колледж или профессия"
             value={text}
+            maxLength={QUERY_MAX_LENGTH}
             onChange={(e) => { setText(e.target.value); set({ ...state, q: e.target.value }) }}
             style={{ flex: 1, border: 0, outline: 0, background: 'transparent', font: 'inherit', color: 'var(--tx)', minWidth: 0 }}
           />
