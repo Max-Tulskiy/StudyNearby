@@ -6,7 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.admissions.models import AdmissionStat
-from app.catalog.models import Program
+from app.catalog.api import LEVELS
+from app.catalog.models import Institution, Program
 from app.db import get_session
 from app.provenance import published_only
 
@@ -21,8 +22,26 @@ class HistoryOut(BaseModel):
 
 @router.get("/programs/{program_id}/history")
 def get_history(program_id: int, session: Annotated[Session, Depends(get_session)]) -> HistoryOut:
-    """The years with a published passing score for a programme, and how many there are."""
-    if session.get(Program, program_id) is None:
+    """The years with a published passing score for a programme, and how many there are.
+
+    A programme the catalogue would not show (unpublished, inactive, unsupported level, or of a
+    hidden institution) answers exactly like a missing one, so IDs cannot reveal hidden rows.
+    """
+    visible = session.scalar(
+        published_only(
+            select(Program.id)
+            .join(Institution, Institution.id == Program.institution_id)
+            .where(
+                Program.id == program_id,
+                Program.active.is_(True),
+                Program.level.in_(LEVELS),
+                Institution.active.is_(True),
+            ),
+            Program,
+            Institution,
+        )
+    )
+    if visible is None:
         raise HTTPException(status_code=404, detail="Programme not found")
     years = session.scalars(
         published_only(

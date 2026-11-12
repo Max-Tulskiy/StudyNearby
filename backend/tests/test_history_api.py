@@ -1,6 +1,7 @@
 """GET /api/programs/{id}/history against a real database."""
 
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,21 +26,33 @@ def session(monkeypatch: pytest.MonkeyPatch) -> Iterator[Session]:
         db.commit()
 
 
-def _program(session: Session) -> int:
+def _program(
+    session: Session,
+    *,
+    program_published: bool = True,
+    program_active: bool = True,
+    institution_published: bool = True,
+    institution_active: bool = True,
+    level: str = "bachelor",
+) -> int:
+    """A programme with its institution; both visible in the catalogue unless told otherwise."""
     session.execute(text("INSERT INTO sources (code, name, kind) VALUES ('s', 'S', 'website')"))
     institution = session.execute(
         text(
-            "INSERT INTO institutions (registry_key, name, type) "
-            "VALUES ('k', 'U', 'university') RETURNING id"
-        )
+            "INSERT INTO institutions (registry_key, name, type, active, source_id, retrieved_at, "
+            "published) SELECT 'k', 'U', 'university', :active, id, now(), :pub "
+            "FROM sources WHERE code = 's' RETURNING id"
+        ),
+        {"active": institution_active, "pub": institution_published},
     ).scalar_one()
     return int(
         session.execute(
             text(
-                "INSERT INTO programs (institution_id, code, level) "
-                "VALUES (:i, '09.03.01', 'bachelor') RETURNING id"
+                "INSERT INTO programs (institution_id, code, level, active, source_id, "
+                "retrieved_at, published) SELECT :i, '09.03.01', :level, :active, id, now(), :pub "
+                "FROM sources WHERE code = 's' RETURNING id"
             ),
-            {"i": institution},
+            {"i": institution, "level": level, "active": program_active, "pub": program_published},
         ).scalar_one()
     )
 
@@ -75,3 +88,26 @@ def test_programme_without_statistics_has_length_zero(session: Session) -> None:
 
 def test_unknown_programme_is_404(session: Session) -> None:
     assert TestClient(create_app()).get("/api/programs/999999/history").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "hidden",
+    [
+        {"program_published": False},
+        {"program_active": False},
+        {"institution_published": False},
+        {"institution_active": False},
+        {"level": "master"},
+    ],
+)
+def test_programme_hidden_from_catalogue_is_404_like_unknown(
+    session: Session, hidden: dict[str, Any]
+) -> None:
+    program = _program(session, **hidden)
+    _stat(session, program, 2025, 212, True)  # a published score must not leak through
+    session.commit()
+    client = TestClient(create_app())
+    response = client.get(f"/api/programs/{program}/history")
+    unknown = client.get("/api/programs/999999/history")
+    assert response.status_code == 404
+    assert response.json() == unknown.json()
