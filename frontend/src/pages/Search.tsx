@@ -43,15 +43,18 @@ export const QUERY_MAX_LENGTH = 100
 
 /** The address reflects the filters so a copied link opens the same list. */
 export function readState(p: URLSearchParams, hasPlace: boolean): State {
-  const list = <T extends string>(k: string) => (p.get(k) ? (p.get(k)!.split(',') as T[]) : [])
+  // A link can be edited by hand: only known values are taken, the rest is dropped.
+  const list = <T extends string>(k: string, known: Record<T, string>) =>
+    [...new Set((p.get(k) ?? '').split(','))].filter((v): v is T => Object.hasOwn(known, v))
+  const scope = p.get('scope')
   return {
     q: (p.get('q') ?? '').slice(0, QUERY_MAX_LENGTH),
-    scope: (p.get('scope') as Filters['scope']) ?? (hasPlace ? 'near' : 'all'),
-    types: list<InstitutionType>('type'),
+    scope: scope === 'own' || scope === 'near' || scope === 'all' ? scope : hasPlace ? 'near' : 'all',
+    types: list<InstitutionType>('type', institutionTypeNames),
     base: p.get('base') === '9' ? 9 : p.get('base') === '11' ? 11 : undefined,
     region: p.get('region') ?? undefined,
-    spheres: list<Sphere>('sphere'),
-    subjects: list<SubjectId>('subj'),
+    spheres: list<Sphere>('sphere', sphereNames),
+    subjects: list<SubjectId>('subj', subjectNames),
     budget: p.get('budget') === '1',
     dorm: p.get('dorm') === '1',
   }
