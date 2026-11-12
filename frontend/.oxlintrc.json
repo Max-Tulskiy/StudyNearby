@@ -3,7 +3,8 @@
   "categories": { "correctness": "error", "suspicious": "warn" },
   "rules": {
     "react/react-in-jsx-scope": "off",
-    "jsx-a11y/prefer-tag-over-role": "off"
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "no-underscore-dangle": ["warn", { "allow": ["__POSTUPAY_CONFIG__"] }]
   },
   "ignorePatterns": ["dist", "playwright-report", "test-results", ".lighthouseci"]
 }

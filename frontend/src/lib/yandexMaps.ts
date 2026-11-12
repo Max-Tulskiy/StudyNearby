@@ -33,11 +33,12 @@ export interface Ymaps3 {
 declare global {
   interface Window {
     ymaps3?: Ymaps3
+    __POSTUPAY_CONFIG__?: { yandexMapsApiKey?: string }
   }
 }
 
 /** The key from developer.tech.yandex.ru ("JavaScript API и HTTP Геокодер"); none means no map. */
-export const MAPS_KEY: string | undefined = import.meta.env.VITE_YANDEX_MAPS_API_KEY || undefined
+export const MAPS_KEY: string | undefined = window.__POSTUPAY_CONFIG__?.yandexMapsApiKey || import.meta.env.VITE_YANDEX_MAPS_API_KEY || undefined
 
 let loading: Promise<Ymaps3> | undefined
 

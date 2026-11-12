@@ -27,6 +27,7 @@ export default defineConfig({
       // Only the application shell is cached; data is never served offline.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globIgnores: ['config.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
       },
