@@ -1,0 +1,150 @@
+# Deploys the code release made by `make release` (release/release.json): checks its signature
+# here, then on the server switches the stack to the image digests it names, checks that the
+# site and the API answer, and goes back to the previous release when they do not.
+#   make deploy
+- name: Check the release on this computer
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: The signature of release.json is the release key's
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - -v
+          - "{{ release_manifest | dirname }}:/w:ro"
+          - -v
+          - "{{ release_public_key }}:/keys/release.pub:ro"
+          - "{{ cosign_image }}"
+          - verify-blob
+          - --key=/keys/release.pub
+          - --bundle=/w/release.json.bundle
+          - --insecure-ignore-tlog=true
+          - /w/release.json
+      changed_when: false
+
+    - name: Read the release
+      ansible.builtin.set_fact:
+        release: "{{ lookup('ansible.builtin.file', release_manifest) | from_json }}"
+
+    - name: Images are named by digest, nothing else
+      ansible.builtin.assert:
+        that: release.images[item] is match('^[a-z0-9.\-]+(:[0-9]+)?(/[a-z0-9._\-]+)+@sha256:[0-9a-f]{64}$')
+        fail_msg: "release.json: {{ item }} is not an image reference by digest"
+        quiet: true
+      loop: [db, api, web]
+
+- name: Deploy the release
+  hosts: postupay
+  become: true
+  vars:
+    release: "{{ hostvars['localhost'].release }}"
+    compose: "{{ postupay_dir }}/compose.sh"
+  tasks:
+    - name: Stack files
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ postupay_dir }}/{{ item.dest }}"
+        owner: "{{ files_owner }}"
+        group: "{{ postupay_user }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { src: ../compose.prod.yml, dest: compose.prod.yml, mode: "0640" }
+        - { src: files/smoke.sh, dest: smoke.sh, mode: "0750" }
+
+    - name: The compose wrapper
+      ansible.builtin.template:
+        src: templates/compose.sh.j2
+        dest: "{{ postupay_dir }}/compose.sh"
+        owner: "{{ files_owner }}"
+        group: "{{ postupay_user }}"
+        mode: "0750"
+
+    - name: The site address
+      ansible.builtin.copy:
+        dest: "{{ postupay_dir }}/site.env"
+        content: "SITE_ADDRESS={{ site_address }}\n"
+        mode: "0640"
+        group: "{{ postupay_user }}"
+
+    - name: The database in use (the empty initial one until the first data release)
+      ansible.builtin.copy:
+        dest: "{{ postupay_dir }}/state.env"
+        content: "POSTUPAY_DB=postupay\n"
+        force: false
+        mode: "0640"
+        group: "{{ postupay_user }}"
+
+    - name: Log in to the registry with the read-only token
+      ansible.builtin.shell: |
+        set -euo pipefail
+        . {{ postupay_etc }}/registry.env
+        printf '%s' "$REGISTRY_TOKEN" | docker login {{ registry }} -u "$REGISTRY_USER" --password-stdin
+      args:
+        executable: /bin/bash
+      no_log: true
+      changed_when: false
+
+    - name: The release running now
+      ansible.builtin.slurp:
+        src: "{{ postupay_dir }}/release.env"
+      register: previous
+      failed_when: false
+
+    - name: Has a data release been deployed?
+      ansible.builtin.command: grep -qv '^POSTUPAY_DB=postupay$' {{ postupay_dir }}/state.env
+      register: has_data
+      changed_when: false
+      failed_when: false
+
+    - name: Switch to the new release, or back
+      block:
+        - name: Pin the images of the release
+          ansible.builtin.copy:
+            dest: "{{ postupay_dir }}/release.env"
+            content: |
+              RELEASE_VERSION={{ release.version }}
+              DB_IMAGE={{ release.images.db }}
+              API_IMAGE={{ release.images.api }}
+              WEB_IMAGE={{ release.images.web }}
+            mode: "0640"
+            group: "{{ postupay_user }}"
+
+        - name: Pull
+          ansible.builtin.command: "{{ compose }} pull --quiet"
+          changed_when: true
+
+        - name: Start and wait until healthy
+          ansible.builtin.command: "{{ compose }} up -d --wait --remove-orphans"
+          changed_when: true
+
+        - name: The site and the API answer
+          ansible.builtin.command: "{{ postupay_dir }}/smoke.sh {{ '' if has_data.rc == 0 else '--no-data' }}"
+          changed_when: false
+
+      rescue:
+        - name: Put the previous release back
+          ansible.builtin.copy:
+            dest: "{{ postupay_dir }}/release.env"
+            content: "{{ previous.content | b64decode }}"
+            mode: "0640"
+            group: "{{ postupay_user }}"
+          when: previous.content is defined
+
+        - name: Start the previous release
+          ansible.builtin.command: "{{ compose }} up -d --wait --remove-orphans"
+          changed_when: true
+          when: previous.content is defined
+
+        - name: Stop here
+          ansible.builtin.fail:
+            msg: >-
+              {{ release.version }} did not come up healthy;
+              {{ 'the previous release runs again' if previous.content is defined else 'there was no previous release' }}.
+              Logs: {{ compose }} logs
+
+    - name: Done
+      ansible.builtin.debug:
+        msg: "{{ release.version }} is deployed"

@@ -3,7 +3,11 @@
 UV ?= uv
 
 .PHONY: install check check-backend check-frontend e2e up down prod-up prod-data prod-down \
-	restore-db security security-dynamic fuzz release-keys release
+	restore-db security security-dynamic fuzz release-keys release bootstrap deploy deploy-data
+
+# Ansible runs from PyPI at a fixed version through uv; nothing is installed globally.
+# ANSIBLE_ARGS passes more, e.g. -K when sudo on the server asks for a password.
+ANSIBLE_PLAYBOOK = cd deploy/ansible && $(UV) tool run --from ansible-core==2.21.5 ansible-playbook $(ANSIBLE_ARGS)
 
 # The production stack on this computer, as on the server: secrets in deploy/local-etc/*.env
 # (copy the .env.example files), the current database name in deploy/local-etc/state.env.
@@ -73,6 +77,16 @@ release-keys:
 # Build, push, scan and sign a code release from a clean checkout:  make release VERSION=v1.2.3
 release:
 	VERSION=$(VERSION) scripts/release/publish.sh
+
+# The server, once (and safe to repeat), then the code release and the data release.
+bootstrap:
+	$(ANSIBLE_PLAYBOOK) bootstrap.yml
+
+deploy:
+	$(ANSIBLE_PLAYBOOK) deploy.yml
+
+deploy-data:
+	$(ANSIBLE_PLAYBOOK) data.yml
 
 # Security checks, the same as .github/workflows/security.yml; reports in security-reports/.
 # Findings are reported; SECURITY_ENFORCE=true makes them fail. Needs Docker, nothing else.

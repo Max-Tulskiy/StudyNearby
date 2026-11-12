@@ -18,3 +18,4 @@ data-samples/
 security-reports/
 .security-stack/
 /release/
+deploy/ansible/inventory.ini
