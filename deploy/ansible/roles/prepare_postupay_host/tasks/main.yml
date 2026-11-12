@@ -1,0 +1,22 @@
+---
+- name: Validate the host
+  ansible.builtin.import_tasks: validate_inputs.yml
+  tags: [always]
+
+- name: Install Docker and the host tools
+  ansible.builtin.import_tasks: install_packages.yml
+
+- name: Create the service user
+  ansible.builtin.import_tasks: create_user.yml
+
+# Before the firewall and SSH: a host that already updates itself is the least surprising one to
+# lock down next.
+- name: Turn on automatic security updates
+  ansible.builtin.import_tasks: configure_updates.yml
+
+- name: Open only SSH and the web ports
+  ansible.builtin.import_tasks: configure_firewall.yml
+
+# Last: the one change here that can lock the operator out, made when everything else is done.
+- name: Allow SSH by key only
+  ansible.builtin.import_tasks: configure_sshd.yml

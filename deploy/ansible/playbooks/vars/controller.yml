@@ -1,0 +1,11 @@
+---
+# Where the manifests and the public keys are on this computer. Each can be overridden for one run
+# with -e, e.g. -e postupay_release_manifest=/path/to/an/older/release.json to go back to it.
+postupay_repo: "{{ playbook_dir }}/../../.."
+postupay_release_manifest: "{{ postupay_repo }}/release/release.json"
+postupay_data_manifest: "{{ postupay_repo }}/../Database-raw/release/data-release.json"
+postupay_release_public_key: "{{ postupay_repo }}/deploy/keys/release.pub"
+postupay_data_public_key: "{{ postupay_repo }}/deploy/keys/data.pub"
+
+verify_manifest_cosign_image: ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d
+verify_manifest_digest_pattern: '^[a-z0-9.\-]+(:[0-9]+)?(/[a-z0-9._\-]+)+@sha256:[0-9a-f]{64}$'

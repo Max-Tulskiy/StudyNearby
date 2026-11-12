@@ -1,0 +1,10 @@
+# Written by Ansible (deploy_postupay).
+[Unit]
+Description=Поступай рядом: daily database dump
+
+[Timer]
+OnCalendar=*-*-* 03:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

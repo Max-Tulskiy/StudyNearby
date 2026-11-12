@@ -1,0 +1,32 @@
+---
+# The test deployment: a local virtual machine without a public domain. Same shape as prod/; the
+# roles' defaults/main.yml keep only what is not a property of a deployment.
+#
+# Secrets are not here. They resolve vault-first, environment-second through the expressions at
+# the bottom; this file is committed, vault.yml is not.
+
+# ── Public endpoint ──────────────────────────────────────────────────────────────────────────────
+# No public domain: a .internal name gets a certificate from Caddy's own local CA (the browser warns); map
+# it to the VM in /etc/hosts.
+postupay_site_address: postupay.internal
+
+# ── Releases ─────────────────────────────────────────────────────────────────────────────────────
+# A local registry reached through an SSH tunnel (docs/deploy.md, "Test environment"), or GHCR.
+postupay_registry: localhost:5000
+
+# ── Secrets: vault first, then the environment, else empty (validate_inputs stops the run) ──────
+postupay_db_password: >-
+  {{ vault_postupay_db_password
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_DB_PASSWORD') | default('', true), true) }}
+postupay_db_reader_password: >-
+  {{ vault_postupay_db_reader_password
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_DB_READER_PASSWORD') | default('', true), true) }}
+postupay_yandex_maps_api_key: >-
+  {{ vault_postupay_yandex_maps_api_key
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_YANDEX_MAPS_API_KEY') | default('', true), true) }}
+postupay_registry_user: >-
+  {{ vault_postupay_registry_user
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_REGISTRY_USER') | default('', true), true) }}
+postupay_registry_token: >-
+  {{ vault_postupay_registry_token
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_REGISTRY_TOKEN') | default('', true), true) }}

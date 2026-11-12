@@ -1,0 +1,24 @@
+---
+# The whole deployment: the configuration in /etc/postupay, the commands, the release named by the
+# verified release.json, the daily backup. Running it again is safe; update.yml is the part of it a
+# new release needs.
+- name: Validate role inputs
+  ansible.builtin.import_tasks: validate_inputs.yml
+  tags: [always]
+
+- name: Create the directories
+  ansible.builtin.import_tasks: create_directories.yml
+
+# Before anything starts, so the first `up` already has its configuration.
+- name: Write the configuration and the secrets
+  ansible.builtin.import_tasks: configure_service.yml
+
+- name: Log in to the registry
+  ansible.builtin.import_tasks: registry_login.yml
+
+- name: Switch to the release, or back
+  ansible.builtin.import_tasks: switch_release.yml
+
+# Last: there is nothing to dump until the stack runs.
+- name: Set up the daily backup
+  ansible.builtin.import_tasks: setup_backup.yml

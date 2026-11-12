@@ -1,0 +1,55 @@
+---
+# Checks a release manifest on this computer, before anything touches the server: its cosign
+# signature against the public key in deploy/keys/, then its shape. Sets postupay_release (code)
+# or postupay_data_release (data) for the plays that follow. Vars:
+#   verify_manifest_kind   release | data
+#   verify_manifest_file   the manifest (its bundle is <file>.bundle)
+#   verify_manifest_key    the public key
+# No transparency log: it would publish the private repository's name.
+- name: Check the signature of {{ verify_manifest_file | basename }}
+  ansible.builtin.command:
+    argv:
+      - docker
+      - run
+      - --rm
+      - -v
+      - "{{ verify_manifest_file | dirname }}:/w:ro"
+      - -v
+      - "{{ verify_manifest_key }}:/keys/key.pub:ro"
+      - "{{ verify_manifest_cosign_image }}"
+      - verify-blob
+      - --key=/keys/key.pub
+      - --bundle=/w/{{ verify_manifest_file | basename }}.bundle
+      - --insecure-ignore-tlog=true
+      - /w/{{ verify_manifest_file | basename }}
+  changed_when: false
+
+- name: Read the code release
+  ansible.builtin.set_fact:
+    postupay_release: "{{ lookup('ansible.builtin.file', verify_manifest_file) | from_json }}"
+  when: verify_manifest_kind == 'release'
+
+- name: Require images named by digest and the platforms they were built for
+  ansible.builtin.assert:
+    that:
+      - postupay_release.images[item] is match(verify_manifest_digest_pattern)
+      - postupay_release.platforms | default([]) | length > 0
+    fail_msg: "release.json: {{ item }} is not an image by digest, or the platforms are missing"
+    quiet: true
+  loop: [db, api, web]
+  when: verify_manifest_kind == 'release'
+
+- name: Read the data release
+  ansible.builtin.set_fact:
+    postupay_data_release: "{{ lookup('ansible.builtin.file', verify_manifest_file) | from_json }}"
+  when: verify_manifest_kind == 'data'
+
+- name: Require an image named by digest and a timestamp version
+  ansible.builtin.assert:
+    that:
+      - postupay_data_release.image is match(verify_manifest_digest_pattern)
+      - postupay_data_release.version is match('^[0-9]{14}$')
+      - postupay_data_release.platforms | default([]) | length > 0
+    fail_msg: data-release.json is not a valid data release (image by digest, version, platforms)
+    quiet: true
+  when: verify_manifest_kind == 'data'

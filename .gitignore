@@ -2,6 +2,7 @@
 node_modules/
 .env
 deploy/local-etc/*.env
+deploy/local-etc/Caddyfile
 .venv/
 __pycache__/
 *.pyc
@@ -18,4 +19,6 @@ data-samples/
 security-reports/
 .security-stack/
 /release/
-deploy/ansible/inventory.ini
+deploy/ansible/inventory/*/inventory.yaml
+deploy/ansible/inventory/*/vault.yml
+deploy/ansible/.vault_pass*

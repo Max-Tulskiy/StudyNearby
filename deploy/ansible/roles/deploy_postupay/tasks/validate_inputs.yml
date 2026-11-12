@@ -1,0 +1,50 @@
+---
+- name: Validate deploy_postupay variables
+  ansible.builtin.assert:
+    that:
+      - (postupay_site_address | default('') | string) | length > 0
+      - "'CHANGE_ME' not in postupay_site_address"
+      - (postupay_registry | default('') | string) | length > 0
+    fail_msg: >-
+      Set postupay_site_address (the domain) and postupay_registry in
+      inventory/<env>/group_vars/postupay_vms.yml.
+    quiet: true
+
+# Every secret ends up in an env file, and the two passwords in a connection URL as well: a quote,
+# a space or a slash would break either, far from here. Hex for the passwords, the alphabet of
+# Yandex keys and GHCR tokens for the rest.
+- name: Validate the secrets
+  ansible.builtin.assert:
+    that:
+      - postupay_db_password is match('^[0-9A-Za-z]{16,}$')
+      - postupay_db_reader_password is match('^[0-9A-Za-z]{16,}$')
+      - postupay_db_password != postupay_db_reader_password
+      - postupay_yandex_maps_api_key is match('^[0-9A-Za-z_-]+$')
+      - postupay_registry_user is match('^[0-9A-Za-z_.-]+$')
+      - postupay_registry_token is match('^[0-9A-Za-z_-]+$')
+    fail_msg: >-
+      A secret is missing or malformed. Put them in inventory/<env>/vault.yml (make vault
+      ENV=<env>; the variables are in inventory/vault.yml.example) or in the environment
+      (POSTUPAY_DB_PASSWORD, POSTUPAY_DB_READER_PASSWORD, POSTUPAY_YANDEX_MAPS_API_KEY,
+      POSTUPAY_REGISTRY_USER, POSTUPAY_REGISTRY_TOKEN). The passwords are two different
+      values of at least 16 letters and digits: openssl rand -hex 24.
+    quiet: true
+  no_log: true
+
+# A release built for another architecture pulls an image the host cannot run, and the failure
+# only shows as a container that never starts.
+- name: Read the architecture of the host
+  ansible.builtin.command: dpkg --print-architecture
+  register: postupay_architecture
+  changed_when: false
+
+- name: Require a release built for this architecture
+  ansible.builtin.assert:
+    that:
+      - ('linux/' ~ postupay_architecture.stdout) in postupay_release.platforms
+    fail_msg: >-
+      {{ postupay_release.version }} is built for {{ postupay_release.platforms | join(', ') }};
+      this server is linux/{{ postupay_architecture.stdout }}. Build the release with
+      PLATFORMS=linux/{{ postupay_architecture.stdout }} (or both, comma-separated).
+    quiet: true
+  when: hostvars['localhost'].postupay_release is defined

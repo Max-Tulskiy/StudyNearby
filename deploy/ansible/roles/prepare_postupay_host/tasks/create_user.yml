@@ -1,0 +1,9 @@
+---
+- name: Create the service user, allowed to run Docker
+  ansible.builtin.user:
+    name: "{{ postupay_user }}"
+    system: true
+    groups: docker
+    append: true
+    create_home: true
+    shell: /usr/sbin/nologin

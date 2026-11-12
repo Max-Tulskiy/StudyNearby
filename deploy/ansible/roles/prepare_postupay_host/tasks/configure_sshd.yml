@@ -1,0 +1,35 @@
+---
+# sshd takes the first value it reads, and Ubuntu's cloud images ship 50-cloud-init.conf with
+# PasswordAuthentication yes: a file sorting after it changes nothing. 01- sorts first.
+- name: Refuse passwords and root over SSH
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/01-postupay.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload ssh
+
+- name: Remove the earlier name of that file, which sorted too late
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d/50-postupay.conf
+    state: absent
+
+# What sshd will actually use, all files read; a file the image adds later shows up here too.
+- name: Read the effective SSH settings
+  ansible.builtin.command: /usr/sbin/sshd -T
+  register: postupay_sshd
+  changed_when: false
+
+- name: Require that passwords and root are refused
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in postupay_sshd.stdout_lines"
+      - "'kbdinteractiveauthentication no' in postupay_sshd.stdout_lines"
+      - "'permitrootlogin no' in postupay_sshd.stdout_lines"
+    fail_msg: another file in /etc/ssh/sshd_config.d overrides 01-postupay.conf
+    quiet: true

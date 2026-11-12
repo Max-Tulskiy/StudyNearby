@@ -1,0 +1,102 @@
+---
+# Pins the digests of the verified release.json, starts them and checks them; on any failure the
+# previous release.env goes back and starts again. The database volume is never touched.
+- name: Read the release running now
+  ansible.builtin.slurp:
+    src: "{{ postupay_state }}/release.env"
+  register: postupay_previous
+  failed_when: false
+
+- name: Find out whether a data release is in use
+  ansible.builtin.command: grep -qv '^POSTUPAY_DB=postupay$' {{ postupay_state }}/state.env
+  register: postupay_has_data
+  changed_when: false
+  failed_when: false
+
+- name: Switch to the new release, or back
+  block:
+    - name: Pin the images of the release
+      ansible.builtin.copy:
+        dest: "{{ postupay_state }}/release.env"
+        content: |
+          RELEASE_VERSION={{ postupay_release.version }}
+          DB_IMAGE={{ postupay_release.images.db }}
+          API_IMAGE={{ postupay_release.images.api }}
+          WEB_IMAGE={{ postupay_release.images.web }}
+        owner: root
+        group: "{{ postupay_user }}"
+        mode: "0640"
+
+    # Fetching an image changes nothing that runs; `up` below reports whether something did.
+    - name: Pull the images
+      ansible.builtin.command: "{{ postupay_bin }}/postupay-compose pull --quiet"
+      changed_when: false
+
+    - name: Start the database
+      ansible.builtin.command: "{{ postupay_bin }}/postupay-compose up -d --wait db"
+      changed_when: false
+
+    # PostgreSQL reads POSTGRES_PASSWORD only when it creates the cluster, and postupay_reader is
+    # created by the first data release: a password changed in the vault would otherwise never
+    # reach the database. Set from db.env inside the container; nothing passes through Ansible.
+    - name: Give the database roles the passwords from the vault
+      ansible.builtin.command:
+        argv:
+          - "{{ postupay_bin }}/postupay-compose"
+          - exec
+          - -T
+          - db
+          - bash
+          - -c
+          - |
+            psql -X -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
+              -v owner="$POSTGRES_USER" -v owner_pw="$POSTGRES_PASSWORD" \
+              -v reader_pw="$POSTGRES_READER_PASSWORD" <<'SQL'
+            SELECT format('ALTER ROLE %I PASSWORD %L', :'owner', :'owner_pw') \gexec
+            SELECT format('ALTER ROLE postupay_reader PASSWORD %L', :'reader_pw')
+              WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = 'postupay_reader') \gexec
+            SQL
+      changed_when: false
+
+    - name: Start the stack and wait until it is healthy
+      ansible.builtin.command: "{{ postupay_bin }}/postupay-compose up -d --wait --remove-orphans"
+      register: postupay_up
+      changed_when: postupay_up.stderr is search('Creat|Recreat|Remov')
+
+    # Not a handler: it has to happen before the check below and inside this block, so a
+    # configuration that breaks the site is rolled back with the release.
+    - name: Restart the web server on its new configuration  # noqa: no-handler
+      ansible.builtin.command: "{{ postupay_bin }}/postupay-compose restart web"
+      changed_when: true
+      when: postupay_caddyfile_written is changed
+
+    - name: Check that the site and the API answer
+      ansible.builtin.command: >-
+        {{ postupay_bin }}/postupay-smoke {{ '' if postupay_has_data.rc == 0 else '--no-data' }}
+      changed_when: false
+
+  rescue:
+    - name: Put the previous release back
+      ansible.builtin.copy:
+        dest: "{{ postupay_state }}/release.env"
+        content: "{{ postupay_previous.content | b64decode }}"
+        owner: root
+        group: "{{ postupay_user }}"
+        mode: "0640"
+      when: postupay_previous.content is defined
+
+    - name: Start the previous release
+      ansible.builtin.command: "{{ postupay_bin }}/postupay-compose up -d --wait --remove-orphans"
+      changed_when: true
+      when: postupay_previous.content is defined
+
+    - name: Stop here
+      ansible.builtin.fail:
+        msg: >-
+          {{ postupay_release.version }} did not come up healthy;
+          {{ 'the previous release runs again' if postupay_previous.content is defined
+             else 'there was no previous release' }}. Logs: sudo postupay-compose logs
+
+- name: Report the release
+  ansible.builtin.debug:
+    msg: "{{ postupay_release.version }} runs ({{ postupay_release.commit[:12] }})"

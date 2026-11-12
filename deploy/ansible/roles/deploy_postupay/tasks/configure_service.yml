@@ -1,0 +1,71 @@
+---
+# Everything in /etc/postupay is root's and readable by the service group only. A changed env file
+# or compose file takes effect on the next `up` in switch_release.yml (compose recreates a container
+# whose configuration changed); a changed Caddyfile does not, as compose cannot see into a
+# bind-mounted file, so switch_release.yml restarts the web server when it changed.
+- name: Write the stack
+  ansible.builtin.copy:
+    src: "{{ postupay_compose_file }}"
+    dest: "{{ postupay_etc }}/compose.yml"
+    owner: root
+    group: "{{ postupay_user }}"
+    mode: "0640"
+
+# 0644: Caddy runs as uid 10001 in its container, outside the service group, and reads the file
+# through the bind mount (the closed directory around it is not checked there). It holds no secret.
+- name: Write the web server configuration
+  ansible.builtin.copy:
+    src: "{{ postupay_caddyfile }}"
+    dest: "{{ postupay_etc }}/Caddyfile"
+    owner: root
+    group: "{{ postupay_user }}"
+    mode: "0644"
+  register: postupay_caddyfile_written
+
+- name: Write the site address
+  ansible.builtin.template:
+    src: site.env.j2
+    dest: "{{ postupay_etc }}/site.env"
+    owner: root
+    group: "{{ postupay_user }}"
+    mode: "0640"
+
+- name: Write the secrets from the vault
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ postupay_etc }}/{{ item }}"
+    owner: root
+    group: "{{ postupay_user }}"
+    mode: "0640"
+  loop: [db.env, web.env]
+  no_log: true
+
+# Written once: from then on only update_data.yml changes it. postupay is the empty database the
+# image creates; the API starts on it and answers without data until the first data release.
+- name: Start on the initial database
+  ansible.builtin.copy:
+    dest: "{{ postupay_state }}/state.env"
+    content: "POSTUPAY_DB=postupay\n"
+    force: false
+    owner: root
+    group: "{{ postupay_user }}"
+    mode: "0640"
+
+# copy with force: false leaves an existing file alone, permissions included; after a rollback that
+# kept the data, the group is a new one.
+- name: Keep the state readable by the service group
+  ansible.builtin.file:
+    path: "{{ item }}"
+    owner: root
+    group: "{{ postupay_user }}"
+    mode: "0640"
+  loop: ["{{ postupay_state }}/state.env"]
+
+- name: Install the commands
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ postupay_bin }}/{{ item }}"
+    owner: root
+    group: "{{ postupay_user }}"
+    mode: "0750"
+  loop: [postupay-compose, postupay-smoke, postupay-backup]

@@ -1,0 +1,137 @@
+---
+# A data release (update_postupay_data.yaml): restores the data image into a new database next to
+# the one in use, checks it against the counts Harvester recorded, points the API at it and checks
+# that the API answers from it; on any failure the API goes back to the previous database and the
+# new one is dropped. The current and the previous data release stay, older ones are dropped.
+- name: Require a deployed stack
+  ansible.builtin.stat:
+    path: "{{ postupay_state }}/release.env"
+  register: postupay_deployed
+  failed_when: not postupay_deployed.stat.exists
+
+- name: Read the architecture of the host
+  ansible.builtin.command: dpkg --print-architecture
+  register: postupay_architecture
+  changed_when: false
+
+- name: Require a data image built for this architecture
+  ansible.builtin.assert:
+    that:
+      - ('linux/' ~ postupay_architecture.stdout) in postupay_data_release.platforms
+    fail_msg: >-
+      The data release {{ postupay_data_release.version }} is built for
+      {{ postupay_data_release.platforms | join(', ') }}; this server is
+      linux/{{ postupay_architecture.stdout }}. Make it with PLATFORMS=linux/{{ postupay_architecture.stdout }}.
+    quiet: true
+
+- name: Read the database in use
+  ansible.builtin.slurp:
+    src: "{{ postupay_state }}/state.env"
+  register: postupay_state_file
+
+- name: Name the databases
+  ansible.builtin.set_fact:
+    postupay_previous_db: "{{ (postupay_state_file.content | b64decode | regex_search('POSTUPAY_DB=(\\S+)', '\\1'))[0] }}"
+    postupay_target_db: "postupay_{{ postupay_data_release.version }}"
+
+- name: Stop when this data release is in use already
+  ansible.builtin.meta: end_host
+  when: postupay_previous_db == postupay_target_db
+
+- name: Log in to the registry
+  ansible.builtin.import_tasks: registry_login.yml
+
+- name: Pull the data image
+  ansible.builtin.command: docker pull --quiet {{ postupay_data_release.image }}
+  changed_when: true
+
+- name: Start the database
+  ansible.builtin.command: "{{ postupay_bin }}/postupay-compose up -d --wait db"
+  changed_when: false
+
+- name: Restore into a new database, switch to it, or go back
+  block:
+    # The image is the restore program (deploy/data/restore.sh): it creates the database, gives
+    # postupay_reader SELECT on it and exits non-zero when the counts differ from data.json.
+    - name: Restore and check against what Harvester counted
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - --network={{ postupay_compose_project }}_default
+          - --env-file={{ postupay_etc }}/db.env
+          - -e
+          - TARGET_DB={{ postupay_target_db }}
+          - "{{ postupay_data_release.image }}"
+      changed_when: true
+
+    - name: Point the API at it
+      ansible.builtin.copy:
+        dest: "{{ postupay_state }}/state.env"
+        content: "POSTUPAY_DB={{ postupay_target_db }}\n"
+        owner: root
+        group: "{{ postupay_user }}"
+        mode: "0640"
+
+    - name: Restart the API
+      ansible.builtin.command: "{{ postupay_bin }}/postupay-compose up -d --wait api"
+      changed_when: true
+
+    - name: Check that the site and the API answer from the new data
+      ansible.builtin.command: "{{ postupay_bin }}/postupay-smoke"
+      changed_when: false
+
+  rescue:
+    - name: Point the API at the previous database
+      ansible.builtin.copy:
+        dest: "{{ postupay_state }}/state.env"
+        content: "POSTUPAY_DB={{ postupay_previous_db }}\n"
+        owner: root
+        group: "{{ postupay_user }}"
+        mode: "0640"
+
+    - name: Restart the API on it
+      ansible.builtin.command: "{{ postupay_bin }}/postupay-compose up -d --wait api"
+      changed_when: true
+
+    - name: Drop the failed database
+      ansible.builtin.command:
+        argv: "{{ postupay_drop_database + [postupay_target_db] }}"
+      changed_when: true
+      failed_when: false
+
+    - name: Stop here
+      ansible.builtin.fail:
+        msg: >-
+          The data release {{ postupay_data_release.version }} failed; the API reads
+          {{ postupay_previous_db }} again.
+
+- name: List the data releases on the server, newest first
+  ansible.builtin.command:
+    argv:
+      - "{{ postupay_bin }}/postupay-compose"
+      - exec
+      - -T
+      - db
+      - sh
+      - -c
+      - >-
+        psql -tA -U "$POSTGRES_USER" -d postgres -c "SELECT datname FROM pg_database
+        WHERE datname ~ '^postupay_[0-9]{14}$' ORDER BY datname DESC"
+  register: postupay_databases
+  changed_when: false
+
+- name: Drop all but the current and the previous one
+  ansible.builtin.command:
+    argv: "{{ postupay_drop_database + [item] }}"
+  loop: >-
+    {{ postupay_databases.stdout_lines[postupay_keep_databases:]
+       | reject('in', [postupay_target_db, postupay_previous_db]) | list }}
+  changed_when: true
+
+- name: Report the data release
+  ansible.builtin.debug:
+    msg: >-
+      The API reads {{ postupay_target_db }} (data of {{ postupay_data_release.version }});
+      before it: {{ postupay_previous_db }}

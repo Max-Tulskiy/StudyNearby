@@ -1,0 +1,59 @@
+---
+# Removes what deploy_postupay installed, and nothing else. Reached through `include_role,
+# tasks_from: rollback`, so it sees the same paths the deploy used. Two toggles, both off:
+#   postupay_remove_data      the database volume (every data release), the state (which of
+#                             them the API reads) and the backups. Off because nothing here can
+#                             rebuild them; kept, a later deploy_postupay.yaml comes back on the
+#                             same data.
+#   postupay_remove_images    the pulled images; off because they hold nothing and pulling them
+#                             again is the slow part of a redeploy.
+- name: Find out whether the stack is installed
+  ansible.builtin.stat:
+    path: "{{ postupay_bin }}/postupay-compose"
+  register: postupay_installed
+
+- name: Stop and remove the containers
+  ansible.builtin.command:
+    argv: >-
+      {{ [postupay_bin ~ '/postupay-compose', 'down', '--remove-orphans']
+         + (['--volumes'] if postupay_remove_data | default(false) | bool else [])
+         + (['--rmi', 'all'] if postupay_remove_images | default(false) | bool else []) }}
+  changed_when: true
+  when: postupay_installed.stat.exists
+
+- name: Stop the daily backup
+  ansible.builtin.systemd_service:
+    name: postupay-backup.timer
+    enabled: false
+    state: stopped
+  failed_when: false
+
+- name: Remove the backup units, the commands and the configuration with its secrets
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/postupay-backup.timer
+    - /etc/systemd/system/postupay-backup.service
+    - "{{ postupay_bin }}/postupay-compose"
+    - "{{ postupay_bin }}/postupay-smoke"
+    - "{{ postupay_bin }}/postupay-backup"
+    - "{{ postupay_etc }}"
+
+- name: Remove the state and the backups
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ postupay_state }}"
+    - "{{ postupay_backup_dir }}"
+  when: postupay_remove_data | default(false) | bool
+
+- name: Log out of the registry
+  ansible.builtin.command: docker logout {{ postupay_registry }}
+  changed_when: true
+  failed_when: false
+
+- name: Forget the removed units
+  ansible.builtin.systemd_service:
+    daemon_reload: true

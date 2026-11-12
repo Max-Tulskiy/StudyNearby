@@ -1,0 +1,18 @@
+---
+# Facts are off in the playbooks (gather_facts: false); this is the one place that needs them.
+- name: Read the release and the architecture of the host
+  ansible.builtin.setup:
+    gather_subset: [min]
+
+- name: Require a supported Ubuntu
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.distribution == 'Ubuntu'
+      - ansible_facts.distribution_version in postupay_supported_releases
+      - ansible_facts.architecture in postupay_supported_architectures
+    fail_msg: >-
+      {{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }}
+      ({{ ansible_facts.architecture }}) is not one of the tested hosts: Ubuntu
+      {{ postupay_supported_releases | join(' or ') }} on
+      {{ postupay_supported_architectures | join(' or ') }}.
+    quiet: true

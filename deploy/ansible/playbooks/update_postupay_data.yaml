@@ -1,0 +1,32 @@
+---
+# A data release made by Harvester's `make release-data`: restored into a new database next to the
+# current one and switched to only when the API answers from it. The secrets are not needed: the
+# restore reads db.env on the server.
+#
+#   make update-data ENV=prod
+- name: Check the data release on this computer
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars/controller.yml]
+  tasks:
+    - name: Verify data-release.json
+      ansible.builtin.include_tasks: tasks/verify_manifest.yml
+      vars:
+        verify_manifest_kind: data
+        verify_manifest_file: "{{ postupay_data_manifest }}"
+        verify_manifest_key: "{{ postupay_data_public_key }}"
+
+- name: Update the data of Поступай рядом
+  hosts: postupay_vms
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # For the registry login: the data image is in the same registry as the code.
+    - name: Load secrets
+      ansible.builtin.include_tasks: tasks/load_secrets.yml
+  tasks:
+    - name: Switch to the data release
+      ansible.builtin.include_role:
+        name: deploy_postupay
+        tasks_from: update_data

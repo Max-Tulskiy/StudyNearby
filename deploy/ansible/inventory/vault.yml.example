@@ -1,0 +1,22 @@
+---
+# The secrets of one environment. `make vault ENV=<env>` copies this file to <env>/vault.yml with
+# new database passwords, encrypts it with .vault_pass.<env> and opens it for the rest:
+#   ansible-vault edit --vault-id postupay-<env>@.vault_pass.<env> inventory/<env>/vault.yml
+# vault.yml and .vault_pass.* are gitignored, even encrypted: keep both backed up elsewhere.
+# Each value can also come from the environment variable named next to it (see
+# <env>/group_vars/postupay_vms.yml); the vault wins.
+
+# The database owner (POSTGRES_USER postupay) and postupay_reader, the read-only role of the API.
+# Hex only (openssl rand -hex 24): they go into a connection URL. A changed value is set in the
+# database on the next `make update`.                         POSTUPAY_DB_PASSWORD
+vault_postupay_db_password: "GENERATE"
+#                                                             POSTUPAY_DB_READER_PASSWORD
+vault_postupay_db_reader_password: "GENERATE"
+
+# Yandex Maps JS API v3, restricted to the site's domain in the Yandex developer console.
+#                                                             POSTUPAY_YANDEX_MAPS_API_KEY
+vault_postupay_yandex_maps_api_key: "CHANGE_ME"
+
+# A GHCR token with read:packages only, and its user.         POSTUPAY_REGISTRY_USER / _TOKEN
+vault_postupay_registry_user: "CHANGE_ME"
+vault_postupay_registry_token: "CHANGE_ME"

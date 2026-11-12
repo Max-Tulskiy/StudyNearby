@@ -1,0 +1,48 @@
+---
+# What an operator sets for a deployment is in inventory/<env>/group_vars/postupay_vms.yml (the
+# domain, the registry, the secrets). What is here is the same for every deployment: where things
+# live on the server and what they are called.
+
+postupay_user: postupay
+
+# Configuration and secrets, written by these tasks; the containers mount them from here.
+#   compose.yml   the stack (deploy/compose.prod.yml)
+#   Caddyfile     the web server (deploy/Caddyfile), mounted read-only into the web container
+#   site.env      the domain
+#   db.env, web.env   the secrets, from the vault (the registry token is never written to disk
+#                     by these tasks: docker login keeps it in root's ~/.docker/config.json)
+postupay_etc: /etc/postupay
+# What the playbooks switch between runs: release.env (the image digests running) and state.env
+# (the database the API reads). State, not configuration.
+postupay_state: /var/lib/postupay
+# postupay-compose, postupay-smoke, postupay-backup: for these tasks and for a person on the server.
+postupay_bin: /usr/local/sbin
+postupay_backup_dir: /var/backups/postupay
+postupay_backup_keep_days: 7
+
+# The compose project: containers, network and volumes are named after it.
+postupay_compose_project: postupay
+
+# Data releases kept on the server: the current one and the one before it.
+postupay_keep_databases: 2
+
+# The repository files the configuration is made from, shared with the local stack (make prod-up)
+# and the security scans, so all three run the same stack.
+postupay_repo_root: "{{ playbook_dir }}/../../.."
+postupay_compose_file: "{{ postupay_repo_root }}/deploy/compose.prod.yml"
+postupay_caddyfile: "{{ postupay_repo_root }}/deploy/Caddyfile"
+
+# The verified manifests, read from the first play of each playbook (playbooks/tasks/
+# verify_manifest.yml) — never from the server.
+postupay_release: "{{ hostvars['localhost'].postupay_release }}"
+postupay_data_release: "{{ hostvars['localhost'].postupay_data_release }}"
+
+# Drops the database named by the last argument, which psql gets as $0 — never pasted into SQL.
+postupay_drop_database:
+  - "{{ postupay_bin }}/postupay-compose"
+  - exec
+  - -T
+  - db
+  - sh
+  - -c
+  - psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE IF EXISTS \"$0\" WITH (FORCE)"

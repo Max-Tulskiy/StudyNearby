@@ -1,0 +1,17 @@
+---
+# ufw through its own command: the rules are additive and `ufw allow` says whether it added one,
+# which is all that changed_when needs. Enabled only when it is off, so a rerun changes nothing.
+#
+# Docker publishes ports past ufw. That is fine here because the stack publishes only 80 and 443;
+# the database and the API are not published at all (compose.prod.yml).
+- name: Deny everything in except SSH and the web ports
+  ansible.builtin.shell: |
+    set -eo pipefail
+    ufw default deny incoming >/dev/null
+    ufw default allow outgoing >/dev/null
+    for port in {{ postupay_firewall_ports | join(' ') }}; do ufw allow "$port"; done
+    if ufw status | grep -q '^Status: inactive'; then ufw --force enable; fi
+  args:
+    executable: /bin/bash
+  register: postupay_ufw
+  changed_when: "'Rule added' in postupay_ufw.stdout or 'Firewall is active' in postupay_ufw.stdout"

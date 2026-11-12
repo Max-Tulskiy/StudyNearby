@@ -1,5 +1,6 @@
-# Production stack: images pinned by digest (release.env on the server, written by Ansible),
-# secrets from the host (POSTUPAY_ETC).
+# Production stack: images pinned by digest (release.env on the server, written by Ansible); the
+# configuration and the secrets from POSTUPAY_ETC (/etc/postupay on the server, written by Ansible
+# from the repository and the vault; a local folder for make prod-up and the security scans).
 name: postupay
 
 services:
@@ -22,7 +23,7 @@ services:
     image: ${API_IMAGE:?set API_IMAGE to a full image reference}
     environment:
       # The API reads with a role that can only SELECT; POSTUPAY_DB is the database of the current
-      # data release, switched by the update agent. Values come from `--env-file` (db.env, state).
+      # data release, switched by Ansible. Values come from `--env-file` (db.env, state).
       DATABASE_URL: postgresql+psycopg://postupay_reader:${POSTGRES_READER_PASSWORD:?set POSTGRES_READER_PASSWORD in db.env}@db:5432/${POSTUPAY_DB:?set POSTUPAY_DB}
     depends_on:
       db:
@@ -58,6 +59,8 @@ services:
       - "${HTTPS_PORT:-443}:443"
       - "${HTTPS_PORT:-443}:443/udp"
     volumes:
+      # Overrides the copy in the image, so the configuration lives with the rest in POSTUPAY_ETC.
+      - ${POSTUPAY_ETC:-/etc/postupay}/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
     restart: unless-stopped

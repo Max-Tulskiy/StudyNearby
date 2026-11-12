@@ -1,0 +1,10 @@
+# Written by Ansible (deploy_postupay).
+[Unit]
+Description=Поступай рядом: dump of the database the API reads
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User={{ postupay_user }}
+ExecStart={{ postupay_bin }}/postupay-backup

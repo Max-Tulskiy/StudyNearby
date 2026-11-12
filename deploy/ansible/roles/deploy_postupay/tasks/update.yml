@@ -1,0 +1,20 @@
+---
+# A new code release (update_postupay.yaml): the configuration may have changed with it, so it is
+# rewritten too; the host and the backup stay as deploy_postupay.yaml left them.
+- name: Validate role inputs
+  ansible.builtin.import_tasks: validate_inputs.yml
+
+- name: Require a deployed stack
+  ansible.builtin.stat:
+    path: "{{ postupay_state }}/release.env"
+  register: postupay_deployed
+  failed_when: not postupay_deployed.stat.exists
+
+- name: Write the configuration and the secrets
+  ansible.builtin.import_tasks: configure_service.yml
+
+- name: Log in to the registry
+  ansible.builtin.import_tasks: registry_login.yml
+
+- name: Switch to the release, or back
+  ansible.builtin.import_tasks: switch_release.yml

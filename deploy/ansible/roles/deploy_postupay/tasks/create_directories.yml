@@ -1,0 +1,14 @@
+---
+# root owns everything the service reads, so the service user cannot change its own configuration;
+# it reads through the group.
+- name: Create the configuration, state and backup directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ postupay_user }}"
+    mode: "0750"
+  loop:
+    - { path: "{{ postupay_etc }}", owner: root }
+    - { path: "{{ postupay_state }}", owner: root }
+    - { path: "{{ postupay_backup_dir }}", owner: "{{ postupay_user }}" }

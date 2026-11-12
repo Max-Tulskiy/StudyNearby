@@ -30,6 +30,8 @@ case "${1:-}" in
       printf 'POSTUPAY_DB=postupay\n' > "$POSTUPAY_ETC/state.env"
       printf 'YANDEX_MAPS_API_KEY=\n' > "$POSTUPAY_ETC/web.env"
     )
+    # Mounted into the web container, which reads it as another user: not secret, world-readable.
+    install -m 644 deploy/Caddyfile "$POSTUPAY_ETC/Caddyfile"
     docker build -q -t "$DB_IMAGE" db >/dev/null
     docker build -q -t "$API_IMAGE" backend >/dev/null
     docker build -q -f frontend/Dockerfile -t "$WEB_IMAGE" . >/dev/null

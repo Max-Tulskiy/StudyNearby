@@ -1,0 +1,24 @@
+---
+# What the server needs before the stack: Ubuntu's own Docker packages (docker.io and the compose
+# plugin build for both amd64 and arm64), the firewall, automatic security updates.
+postupay_host_packages:
+  - docker.io
+  - docker-compose-v2
+  - ufw
+  - unattended-upgrades
+  - python3
+
+# The service user: owns nothing it could change, reads the configuration through its group and
+# runs the daily backup. In the docker group, so it can reach the stack.
+postupay_user: postupay
+
+# The only ports open from outside. 443/udp is HTTP/3.
+postupay_firewall_ports:
+  - 22/tcp
+  - 80/tcp
+  - 443/tcp
+  - 443/udp
+
+# Ubuntu releases these tasks were tested on; another release stops at validate_inputs.
+postupay_supported_releases: ["24.04", "26.04"]
+postupay_supported_architectures: [x86_64, aarch64]

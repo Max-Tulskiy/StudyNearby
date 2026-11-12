@@ -1,0 +1,18 @@
+---
+# Reached through `include_role, tasks_from: rollback` from rollback_postupay.yaml, after the
+# stack is gone. The firewall and the SSH settings stay: they protect the host, not the service,
+# and undoing them would open it. One toggle, off by default:
+#   postupay_remove_docker   the Docker packages; off because something else on the host may use
+#                            them.
+- name: Remove the service user
+  ansible.builtin.user:
+    name: "{{ postupay_user }}"
+    state: absent
+    remove: true
+
+- name: Remove the Docker packages
+  ansible.builtin.apt:
+    name: [docker.io, docker-compose-v2]
+    state: absent
+    autoremove: true
+  when: postupay_remove_docker | default(false) | bool

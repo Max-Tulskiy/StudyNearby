@@ -1,0 +1,9 @@
+#!/bin/bash
+# docker compose for the production stack with all its settings, for Ansible and for a person:
+#   sudo postupay-compose ps | logs --tail 100 api | ...
+# Written by Ansible (deploy_postupay): configuration in {{ postupay_etc }}, state in {{ postupay_state }}.
+set -euo pipefail
+export POSTUPAY_ETC={{ postupay_etc }}
+exec docker compose -p {{ postupay_compose_project }} -f {{ postupay_etc }}/compose.yml \
+  --env-file {{ postupay_etc }}/site.env --env-file {{ postupay_etc }}/db.env \
+  --env-file {{ postupay_state }}/release.env --env-file {{ postupay_state }}/state.env "$@"

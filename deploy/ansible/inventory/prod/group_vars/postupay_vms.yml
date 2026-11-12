@@ -1,0 +1,33 @@
+---
+# Everything the prod deployment is configured with, in one file. The roles' defaults/main.yml
+# keep only what is not a property of a deployment (paths, names, the compose project).
+#
+# Secrets are not here. They resolve vault-first, environment-second through the expressions at
+# the bottom; this file is committed, vault.yml is not.
+
+# ── Public endpoint ──────────────────────────────────────────────────────────────────────────────
+# The domain the site answers for; its A (and AAAA) record must point to the server before the
+# first deploy: Caddy gets the Let's Encrypt certificate for it. An IP address does not work over
+# HTTPS (browsers send no server name for it).
+postupay_site_address: CHANGE_ME.example.ru
+
+# ── Releases ─────────────────────────────────────────────────────────────────────────────────────
+# The registry the server pulls from, logged in with the read-only token from the vault.
+postupay_registry: ghcr.io
+
+# ── Secrets: vault first, then the environment, else empty (validate_inputs stops the run) ──────
+postupay_db_password: >-
+  {{ vault_postupay_db_password
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_DB_PASSWORD') | default('', true), true) }}
+postupay_db_reader_password: >-
+  {{ vault_postupay_db_reader_password
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_DB_READER_PASSWORD') | default('', true), true) }}
+postupay_yandex_maps_api_key: >-
+  {{ vault_postupay_yandex_maps_api_key
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_YANDEX_MAPS_API_KEY') | default('', true), true) }}
+postupay_registry_user: >-
+  {{ vault_postupay_registry_user
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_REGISTRY_USER') | default('', true), true) }}
+postupay_registry_token: >-
+  {{ vault_postupay_registry_token
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_REGISTRY_TOKEN') | default('', true), true) }}

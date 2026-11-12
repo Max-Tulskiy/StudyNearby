@@ -1,0 +1,31 @@
+---
+# Removes what deploy_postupay.yaml installed: the stack, its configuration, state, commands and
+# backup timer, then the service user. The database volume and the backups survive by default; the
+# firewall and the SSH settings always stay (they protect the host, not the service).
+#
+#   make rollback ENV=test
+#   # also every data release and the backups:
+#   make rollback ENV=test ANSIBLE_ARGS='-e postupay_remove_data=true'
+#   # also the images, and Docker itself:
+#   make rollback ENV=test ANSIBLE_ARGS='-e postupay_remove_images=true -e postupay_remove_docker=true'
+#
+# Going back to an earlier release is not this: that is update_postupay.yaml with the earlier
+# release.json.
+- name: Roll back Поступай рядом
+  hosts: postupay_vms
+  become: true
+  gather_facts: false
+  vars:
+    postupay_remove_data: false
+    postupay_remove_images: false
+    postupay_remove_docker: false
+  tasks:
+    - name: Remove the stack and its files
+      ansible.builtin.include_role:
+        name: deploy_postupay
+        tasks_from: rollback
+
+    - name: Remove the service user and, when asked, Docker
+      ansible.builtin.include_role:
+        name: prepare_postupay_host
+        tasks_from: rollback

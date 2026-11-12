@@ -1,0 +1,9 @@
+---
+profile: production
+# Both roles and the inventory share the postupay_ prefix on purpose: postupay_user, the paths and
+# the secrets are set once in group_vars and read by either role, which a per-role prefix
+# (deploy_postupay_, prepare_postupay_host_) would split into two names for one value.
+skip_list:
+  - var-naming[no-role-prefix]
+exclude_paths:
+  - inventory/*/vault.yml

@@ -1,0 +1,30 @@
+---
+# The whole deployment, on a fresh Ubuntu 24.04/26.04 server (x86_64 or arm64) or again on a
+# running one: Docker and the host hardening, the configuration in /etc/postupay with the secrets
+# from the vault, the code release named by the signed release.json, the daily backup. Running it
+# again is safe and changes only what drifted. Data comes after: update_postupay_data.yaml.
+#
+#   make deploy ENV=prod
+- name: Check the release on this computer
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars/controller.yml]
+  tasks:
+    - name: Verify release.json
+      ansible.builtin.include_tasks: tasks/verify_manifest.yml
+      vars:
+        verify_manifest_kind: release
+        verify_manifest_file: "{{ postupay_release_manifest }}"
+        verify_manifest_key: "{{ postupay_release_public_key }}"
+
+- name: Deploy Поступай рядом
+  hosts: postupay_vms
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Load secrets
+      ansible.builtin.include_tasks: tasks/load_secrets.yml
+  roles:
+    - role: prepare_postupay_host
+    - role: deploy_postupay

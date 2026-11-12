@@ -1,0 +1,10 @@
+#!/bin/bash
+# Dump of the database the API currently reads, kept {{ postupay_backup_keep_days }} days. Written by Ansible (deploy_postupay).
+set -euo pipefail
+db="$(sed -n 's/^POSTUPAY_DB=//p' {{ postupay_state }}/state.env)"
+[ -n "$db" ] || { echo "no current database" >&2; exit 1; }
+file="{{ postupay_backup_dir }}/$db-$(date -u +%Y%m%dT%H%M%SZ).dump"
+# shellcheck disable=SC2016 # expanded inside the db container
+{{ postupay_bin }}/postupay-compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$0"' "$db" > "$file.part"
+mv "$file.part" "$file"
+find {{ postupay_backup_dir }} -name '*.dump' -mtime +{{ postupay_backup_keep_days }} -delete

@@ -1,0 +1,13 @@
+---
+# Copy to <env>/inventory.yaml (prod or test; gitignored) and set ansible_host and the SSH user.
+# The user logs in by key and has sudo; when sudo asks it for a password, run with
+# ANSIBLE_ARGS=-K. Everything else about the environment is in <env>/group_vars/postupay_vms.yml,
+# the secrets in <env>/vault.yml (make vault ENV=<env>).
+all:
+  children:
+    # One server: the site, the API and the database in one compose stack.
+    postupay_vms:
+      hosts:
+        postupay_vm_1:
+          ansible_host: 203.0.113.10
+          ansible_user: admin

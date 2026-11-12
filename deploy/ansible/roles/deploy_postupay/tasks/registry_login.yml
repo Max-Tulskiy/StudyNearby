@@ -1,0 +1,9 @@
+---
+# Every run: the token in the vault may have changed. Docker keeps the login in root's
+# ~/.docker/config.json, which is where `docker compose pull` under sudo looks.
+- name: Log in to the registry with the read-only token
+  ansible.builtin.command:
+    argv: [docker, login, "{{ postupay_registry }}", -u, "{{ postupay_registry_user }}", --password-stdin]
+    stdin: "{{ postupay_registry_token }}"
+  no_log: true
+  changed_when: false

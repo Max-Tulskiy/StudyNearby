@@ -3,11 +3,17 @@
 UV ?= uv
 
 .PHONY: install check check-backend check-frontend e2e up down prod-up prod-data prod-down \
-	restore-db security security-dynamic fuzz release-keys release bootstrap deploy deploy-data
+	restore-db security security-dynamic fuzz release-keys release vault deploy update update-data \
+	rollback
 
 # Ansible runs from PyPI at a fixed version through uv; nothing is installed globally.
-# ANSIBLE_ARGS passes more, e.g. -K when sudo on the server asks for a password.
-ANSIBLE_PLAYBOOK = cd deploy/ansible && $(UV) tool run --from ansible-core==2.21.5 ansible-playbook $(ANSIBLE_ARGS)
+# ENV is the environment (deploy/ansible/inventory/<ENV>/): prod or test. Its vault is opened with
+# deploy/ansible/.vault_pass.<ENV> when that file exists. ANSIBLE_ARGS passes more, e.g. -K when
+# sudo on the server asks for a password, or -e to override a variable.
+ENV ?= prod
+ANSIBLE = cd deploy/ansible && $(UV) tool run --from ansible-core==2.21.5
+VAULT_ID = $(if $(wildcard deploy/ansible/.vault_pass.$(ENV)),--vault-id postupay-$(ENV)@.vault_pass.$(ENV))
+ANSIBLE_PLAYBOOK = $(ANSIBLE) ansible-playbook -i inventory/$(ENV)/inventory.yaml $(VAULT_ID) $(ANSIBLE_ARGS)
 
 # The production stack on this computer, as on the server: secrets in deploy/local-etc/*.env
 # (copy the .env.example files), the current database name in deploy/local-etc/state.env.
@@ -47,12 +53,13 @@ prod-up:
 		fi; \
 	done
 	@[ -f deploy/local-etc/state.env ] || echo POSTUPAY_DB=postupay > deploy/local-etc/state.env
+	install -m 644 deploy/Caddyfile deploy/local-etc/Caddyfile
 	docker build -t postupay-db:local db
 	docker build -t postupay-api:local backend
 	docker build -f frontend/Dockerfile -t postupay-web:local .
 	$(PROD_LOCAL) up -d --wait
 
-# A data release into the local stack, as `make deploy-data` does it on the server (without the
+# A data release into the local stack, as `make update-data` does it on the server (without the
 # signature check):  make prod-data DATA=postupay-data:2026-11-12
 prod-data:
 	@test -n "$(DATA)" || { echo "set DATA to a data image" >&2; exit 1; }
@@ -78,15 +85,24 @@ release-keys:
 release:
 	VERSION=$(VERSION) scripts/release/publish.sh
 
-# The server, once (and safe to repeat), then the code release and the data release.
-bootstrap:
-	$(ANSIBLE_PLAYBOOK) bootstrap.yml
+# The secrets of an environment: creates its vault with new database passwords the first time,
+# then opens it in $EDITOR.  make vault ENV=prod
+vault:
+	ENV=$(ENV) UV=$(UV) deploy/ansible/vault.sh
 
+# The server (docs/deploy.md): the whole deployment, safe to repeat; a new code release; a new
+# data release; removing the service (the data stays unless asked).
 deploy:
-	$(ANSIBLE_PLAYBOOK) deploy.yml
+	$(ANSIBLE_PLAYBOOK) playbooks/deploy_postupay.yaml
 
-deploy-data:
-	$(ANSIBLE_PLAYBOOK) data.yml
+update:
+	$(ANSIBLE_PLAYBOOK) playbooks/update_postupay.yaml
+
+update-data:
+	$(ANSIBLE_PLAYBOOK) playbooks/update_postupay_data.yaml
+
+rollback:
+	$(ANSIBLE_PLAYBOOK) playbooks/rollback_postupay.yaml
 
 # Security checks, the same as .github/workflows/security.yml; reports in security-reports/.
 # Findings are reported; SECURITY_ENFORCE=true makes them fail. Needs Docker, nothing else.
