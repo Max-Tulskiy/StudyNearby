@@ -1,0 +1,80 @@
+# Production stack: images pinned by digest (release.env on the server, written by Ansible),
+# secrets from the host (POSTUPAY_ETC).
+name: postupay
+
+services:
+  db:
+    image: ${DB_IMAGE:?set DB_IMAGE to a full image reference}
+    env_file:
+      - ${POSTUPAY_ETC:-/etc/postupay}/db.env
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    mem_limit: 1g
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    image: ${API_IMAGE:?set API_IMAGE to a full image reference}
+    environment:
+      # The API reads with a role that can only SELECT; POSTUPAY_DB is the database of the current
+      # data release, switched by the update agent. Values come from `--env-file` (db.env, state).
+      DATABASE_URL: postgresql+psycopg://postupay_reader:${POSTGRES_READER_PASSWORD:?set POSTGRES_READER_PASSWORD in db.env}@db:5432/${POSTUPAY_DB:?set POSTUPAY_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: 512m
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health').status == 200 else 1)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    image: ${WEB_IMAGE:?set WEB_IMAGE to a full image reference}
+    env_file:
+      - ${POSTUPAY_ETC:-/etc/postupay}/web.env
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS to the public domain or localhost}
+    depends_on:
+      api:
+        condition: service_healthy
+    # The host ports change only for the security scans, which run beside a local stack.
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
