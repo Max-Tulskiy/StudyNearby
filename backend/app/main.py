@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI
 
 from app.admissions.api import router as admissions_router
@@ -11,6 +13,11 @@ from app.meta import router as meta_router
 def create_app() -> FastAPI:
     # Loading settings here makes a missing variable fail at start-up.
     get_settings()
+    # The HTTP access log writes every request URL and client address, and coordinates of the
+    # user travel in the query of /api/cities/nearest. Nothing personal may be logged, so the
+    # access log stays off however the server is started (the Dockerfile also passes
+    # --no-access-log).
+    logging.getLogger("uvicorn.access").disabled = True
     app = FastAPI(title="Поступай рядом", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
     install_error_handlers(app)
