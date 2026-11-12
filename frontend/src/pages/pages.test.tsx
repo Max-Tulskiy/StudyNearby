@@ -87,6 +87,20 @@ describe('questionnaire', () => {
     }
   })
 
+  it('starts a new pass from empty answers, keeping the city', async () => {
+    renderApp('/wizard', answered)
+    expect(screen.getByText(/Шаг 1 из 8/)).toBeInTheDocument()
+    const p = profileStore.get()
+    expect(p).toMatchObject({ cityId: '1', exams: [], spheres: [] })
+    expect([p.level, p.status]).toEqual([undefined, undefined])
+  })
+
+  it('drops the exam scores of a student who turns out to be in grade 8', async () => {
+    renderApp('/wizard', { ...answered, answered: false, status: 'g8', level: 'college', step: 6 })
+    await userEvent.click(screen.getByRole('button', { name: 'Показать программы' }))
+    expect(profileStore.get()).toMatchObject({ answered: true, exams: [], level: 'college' })
+  })
+
   it('finishes with answers stored only locally', async () => {
     renderApp('/wizard', { status: 'g11', level: 'university', step: 7 })
     await userEvent.click(screen.getByRole('button', { name: 'Показать программы' }))

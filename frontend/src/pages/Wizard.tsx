@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getCity, getRegion, regionMap } from '../data/api'
 import { sphereNames, subjectNames } from '../data/labels'
 import type { Sphere, SubjectId } from '../data/types'
 import { num } from '../lib/format'
 import {
-  achievementList, profileStore, updateProfile, useProfile,
+  achievementList, finishAnswers, profileStore, startNewAnswers, updateProfile, useProfile,
   type ExamEntry, type FormPref, type Level, type Relocate, type Status,
 } from '../state/profile'
 import { Icon } from '../ui/Icon'
@@ -292,8 +292,9 @@ export function Wizard() {
   const { title, text, Body } = copy[id]
   const last = index === steps.length - 1
   const go = (i: number) => updateProfile({ step: i })
-  const done = () => { updateProfile({ answered: true, step: 0 }); navigate('/', { replace: true }) }
-  void profileStore
+  const done = () => { profileStore.set(finishAnswers); navigate('/', { replace: true }) }
+  // Opening the questionnaire again after it was finished is a new pass, not an edit.
+  useLayoutEffect(() => { const p = profileStore.get(); if (p.answered && p.step === 0) startNewAnswers() }, [])
 
   return (
     <>

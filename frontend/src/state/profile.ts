@@ -78,6 +78,24 @@ export function updateProfile(patch: Partial<Profile>) {
   profileStore.set((p) => ({ ...p, ...patch }))
 }
 
+/** A new pass of the questionnaire starts from empty answers: an answer left from the previous
+ * pass (scores, a level) would otherwise shape the results without the student seeing it.
+ * The city and the aptitude test are not questionnaire answers and stay. */
+export function startNewAnswers() {
+  profileStore.set((p) => ({
+    ...emptyProfile,
+    cityId: p.cityId, cityApprox: p.cityApprox, cityConfirmed: p.cityConfirmed,
+    citySkipped: p.citySkipped, regionCode: p.regionCode, aptitude: p.aptitude,
+    answered: p.answered,
+  }))
+}
+
+/** Answers of steps the student's class does not show are dropped when the questionnaire ends. */
+export function finishAnswers(p: Profile): Profile {
+  const early = p.status === 'g8' || p.status === 'g9'
+  return { ...p, exams: early ? [] : p.exams, answered: true, step: 0 }
+}
+
 /** Individual achievements and the points they usually give (capped at 10). */
 export const achievementList = [
   { id: 'gto', label: 'Золотой значок ГТО', hint: 'Часто +2…5 баллов', points: 3 },
