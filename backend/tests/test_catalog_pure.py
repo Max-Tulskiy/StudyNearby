@@ -38,3 +38,8 @@ def test_like_pattern_matches_user_wildcards_literally() -> None:
     assert like_pattern("100%") == "%100\\%%"
     assert like_pattern("a_b") == "%a\\_b%"
     assert like_pattern("a\\b") == "%a\\\\b%"
+
+
+def test_superscript_digits_are_not_a_duration() -> None:
+    """Found by fuzzing: '¹'.isdigit() is true, but float('¹') fails."""
+    assert parse_years("¹") is None

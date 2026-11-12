@@ -8,7 +8,8 @@ def parse_years(duration: str) -> float | None:
     value = duration.strip().lower()
     if not value:
         return None
-    if value.isdigit():
+    # isdecimal, not isdigit: "¹" is a digit to Python but not a number float() reads.
+    if value.isdecimal():
         return float(value)
     years = re.search(r"(\d+)\s*(?:года|год|лет)", value)
     months = re.search(r"(\d+)\s*(?:месяц|месяца|месяцев|мес)", value)
