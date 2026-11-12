@@ -8,6 +8,7 @@
 | `frontend/` | web application (React, TypeScript, Vite, Tailwind) |
 | `db/` | PostgreSQL 16 + PostGIS image |
 | `docker-compose.yml` | local environment: `db`, `api`, `frontend` |
+| `deploy/compose.prod.yml` | image-only production stack and local production smoke test |
 | `Makefile` | the same checks locally and in CI |
 
 ## Prerequisites
@@ -83,5 +84,18 @@ export TEST_DATABASE_URL="postgresql+psycopg://postupay:<password>@127.0.0.1:543
   по IP-адресам» empty: it checks the browser's public address.
   Without a key the map screen says so and the list view still works. Free use requires an open
   service, the Yandex logo and copyright kept visible and the daily request limit respected.
+  The production bundle has no key: Caddy renders `/config.js` from `YANDEX_MAPS_API_KEY` in
+  `/etc/postupay/web.env` at request time and sends `Cache-Control: no-store`. Keep this file on
+  the host only. The host's other secrets are listed in [deploy.md](deploy.md).
 - **Commands:** `npm test` (unit and screen tests), `npm run test:e2e` (browser tests incl.
   accessibility and the main flow), `npm run lighthouse` (budgets).
+
+## Local production stack
+
+The production images on this computer, as on the server. Copy each
+`deploy/local-etc/*.env.example` to the matching `.env` file and set local passwords, then
+`make prod-up`; load data with `make prod-data DATA=<data image>` (a data image is made by
+Harvester's `make release-data`). The site is `https://localhost` with a Caddy local
+certificate; `make prod-down` stops it. The local env files are ignored by Git.
+
+The server is deployed with Ansible: [deploy.md](deploy.md).
