@@ -1,0 +1,130 @@
+name: Security
+
+# SAST, secrets, CI and Dockerfile checks, SCA and container scans on every change; DAST and API
+# fuzzing against the running production stack on main, nightly and before a release. The checks
+# are the scripts in scripts/security/ (`make security` runs the same locally). Findings fail a
+# job only when the repository variable SECURITY_ENFORCE is "true"; a broken tool always fails.
+# The repository is private, so reports are artifacts, not code-scanning alerts.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  SECURITY_ENFORCE: ${{ vars.SECURITY_ENFORCE == 'true' }}
+
+jobs:
+  static:
+    name: SAST, secrets, CI config
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # gitleaks reads the whole history
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - run: scripts/security/sast.sh
+      - run: scripts/security/secrets.sh
+      - run: scripts/security/config.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-static
+          path: security-reports
+          retention-days: 14
+
+  dependencies:
+    name: SCA
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: scripts/security/sca.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-sca
+          path: security-reports
+          retention-days: 14
+
+  containers:
+    name: Container images
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/security/containers.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-containers
+          path: security-reports
+          retention-days: 14
+
+  dynamic:
+    name: DAST and API fuzzing
+    # Slow: not on pull requests.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Start the production stack with seed data
+        run: scripts/security/stack.sh up
+      - run: scripts/security/dast.sh
+      - run: scripts/security/fuzz-api.sh
+        env:
+          # Deeper at night; a quick pass otherwise.
+          FUZZ_EXAMPLES: ${{ github.event_name == 'schedule' && '500' || '50' }}
+      - if: always()
+        run: scripts/security/stack.sh down
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-dynamic
+          path: security-reports
+          retention-days: 14
+
+  fuzz-deep:
+    name: Property fuzzing, nightly depth
+    # The normal depth runs in CI with every test run; this one is long.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: cd backend && uv sync --frozen
+      - run: cd frontend && npm ci
+      - run: make fuzz

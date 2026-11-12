@@ -3,7 +3,7 @@
 UV ?= uv
 
 .PHONY: install check check-backend check-frontend e2e up down prod-up prod-data prod-down \
-	restore-db
+	restore-db security security-dynamic fuzz
 
 # The production stack on this computer, as on the server: secrets in deploy/local-etc/*.env
 # (copy the .env.example files), the current database name in deploy/local-etc/state.env.
@@ -65,3 +65,23 @@ prod-down:
 #   make restore-db FILE=../Database-raw/postupay-2026-11-07.dump
 restore-db:
 	docker compose exec -T db sh -c 'pg_restore -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --no-owner --clean --if-exists' < "$(FILE)"
+
+# Security checks, the same as .github/workflows/security.yml; reports in security-reports/.
+# Findings are reported; SECURITY_ENFORCE=true makes them fail. Needs Docker, nothing else.
+security:
+	scripts/security/sast.sh
+	scripts/security/secrets.sh
+	scripts/security/config.sh
+	scripts/security/sca.sh
+	scripts/security/containers.sh
+
+# DAST (ZAP) and API fuzzing (Schemathesis) against a throwaway production stack.
+security-dynamic:
+	scripts/security/stack.sh up
+	scripts/security/dast.sh; dast=$$?; scripts/security/fuzz-api.sh; fuzz=$$?; \
+		scripts/security/stack.sh down; exit $$((dast || fuzz))
+
+# Property-based fuzzing at nightly depth (the normal depth runs with every `make check`).
+fuzz:
+	cd backend && HYPOTHESIS_PROFILE=nightly $(UV) run pytest -q tests/test_fuzz.py
+	cd frontend && FUZZ_RUNS=5000 npx vitest run src/fuzz.test.ts

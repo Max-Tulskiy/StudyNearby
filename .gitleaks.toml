@@ -1,0 +1,3 @@
+# Gitleaks: the default rules. An allowlist entry needs a comment saying why it is not a secret.
+[extend]
+useDefault = true

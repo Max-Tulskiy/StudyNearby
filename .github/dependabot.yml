@@ -1,0 +1,36 @@
+# Weekly dependency updates. Minor and patch updates of one ecosystem come as one pull request;
+# majors come alone, because they need reading. Scanner images pinned in
+# scripts/security/lib.sh are refreshed by hand (Dependabot does not read shell scripts).
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      backend:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      frontend:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/backend, /frontend, /db]
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]

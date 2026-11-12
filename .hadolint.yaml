@@ -1,0 +1,9 @@
+# Hadolint for the Dockerfiles. An ignored rule needs a comment saying why.
+failure-threshold: warning
+trustedRegistries:
+  - docker.io
+  - ghcr.io
+ignored:
+  # db/Dockerfile: the PGDG repository drops older PostGIS builds, so a pinned version would break
+  # the build; the base image is pinned instead and Trivy scans what got installed.
+  - DL3008

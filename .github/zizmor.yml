@@ -1,0 +1,6 @@
+# zizmor settings. A disabled audit needs a reason.
+rules:
+  self-repository:
+    # The documented ./.github/workflows/... form is kept until actionlint and the GitHub docs
+    # cover the newer $/ syntax; both name the same repository at the same commit.
+    disable: true

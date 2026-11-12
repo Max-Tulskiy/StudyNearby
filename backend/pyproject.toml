@@ -41,3 +41,7 @@ files = ["app", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.bandit]
+# The application code only; the tests use assert and throwaway credentials on purpose.
+exclude_dirs = ["tests", ".venv"]
