@@ -7,11 +7,11 @@ from sqlalchemy.orm import Session, aliased
 
 from app.catalog.models import Institution
 from app.db import get_session
-from app.errors import ApiError
+from app.errors import ERROR_RESPONSES, ApiError
 from app.geography.models import City, Region, RegionBorder, RegionHub
 from app.provenance import published_only
 
-router = APIRouter(prefix="/api", tags=["geography"])
+router = APIRouter(prefix="/api", tags=["geography"], responses=ERROR_RESPONSES)
 
 SessionDep = Annotated[Session, Depends(get_session)]
 

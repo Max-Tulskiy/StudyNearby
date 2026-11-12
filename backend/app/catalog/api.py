@@ -13,12 +13,12 @@ from app.catalog.models import FieldOfStudy, Institution, Program, Source
 from app.catalog.parsing import parse_years
 from app.catalog.spheres import SPHERES, spheres_for
 from app.db import get_session
-from app.errors import ApiError
+from app.errors import ERROR_RESPONSES, ApiError
 from app.geography.api import CityContractOut, city_contract
 from app.geography.models import City, Region, RegionBorder, RegionHub
 from app.provenance import published_only
 
-router = APIRouter(prefix="/api", tags=["catalog"])
+router = APIRouter(prefix="/api", tags=["catalog"], responses=ERROR_RESPONSES)
 SessionDep = Annotated[Session, Depends(get_session)]
 LEVELS = ("spo", "bachelor", "specialist")
 # Every search word adds a correlated subquery and several fuzzy predicates, so the length of

@@ -202,3 +202,22 @@ def test_search_query_is_bounded_and_wildcards_are_literal(db: tuple[Session, Te
     assert client.get("/api/institutions", params={"q": capped}).json()["total"] == 1
     assert client.get("/api/institutions", params={"q": "%"}).json()["total"] == 0
     assert client.get("/api/institutions", params={"q": "_"}).json()["total"] == 0
+
+
+def test_values_the_database_cannot_take_are_a_bad_request(db: tuple[Session, TestClient]) -> None:
+    """Found by API fuzzing: these were 500 answers."""
+    _, client = db
+    nul = client.get("/api/institutions", params={"q": "ка\x00луга"})
+    huge = client.get("/api/programs/99999999999999999999/history")
+    beyond_int4 = client.get("/api/cities/99999999999")
+    for response in (nul, beyond_int4):
+        assert response.status_code == 400
+        assert response.json()["code"] == "invalid_parameter"
+    assert huge.status_code in (400, 422)  # beyond int64 FastAPI itself refuses it
+
+
+def test_error_answers_are_in_the_openapi_document(db: tuple[Session, TestClient]) -> None:
+    _, client = db
+    paths = client.get("/api/openapi.json").json()["paths"]
+    answers = paths["/api/programs/{program_id}/history"]["get"]["responses"]
+    assert {"400", "404"} <= set(answers)

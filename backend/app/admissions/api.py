@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -9,9 +9,10 @@ from app.admissions.models import AdmissionStat
 from app.catalog.api import LEVELS
 from app.catalog.models import Institution, Program
 from app.db import get_session
+from app.errors import ERROR_RESPONSES, ApiError
 from app.provenance import published_only
 
-router = APIRouter(prefix="/api", tags=["admissions"])
+router = APIRouter(prefix="/api", tags=["admissions"], responses=ERROR_RESPONSES)
 
 
 class HistoryOut(BaseModel):
@@ -42,7 +43,7 @@ def get_history(program_id: int, session: Annotated[Session, Depends(get_session
         )
     )
     if visible is None:
-        raise HTTPException(status_code=404, detail="Programme not found")
+        raise ApiError(404, "program_not_found", "Программа не найдена")
     years = session.scalars(
         published_only(
             select(AdmissionStat.year)
