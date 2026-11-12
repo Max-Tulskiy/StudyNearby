@@ -3,7 +3,7 @@
 UV ?= uv
 
 .PHONY: install check check-backend check-frontend e2e up down prod-up prod-data prod-down \
-	restore-db security security-dynamic fuzz
+	restore-db security security-dynamic fuzz release-keys release
 
 # The production stack on this computer, as on the server: secrets in deploy/local-etc/*.env
 # (copy the .env.example files), the current database name in deploy/local-etc/state.env.
@@ -65,6 +65,14 @@ prod-down:
 #   make restore-db FILE=../Database-raw/postupay-2026-11-07.dump
 restore-db:
 	docker compose exec -T db sh -c 'pg_restore -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --no-owner --clean --if-exists' < "$(FILE)"
+
+# Deployment (docs/deploy.md). Signing keys, once: make release-keys KIND=release, then KIND=data.
+release-keys:
+	scripts/release/keys.sh $(or $(KIND),release)
+
+# Build, push, scan and sign a code release from a clean checkout:  make release VERSION=v1.2.3
+release:
+	VERSION=$(VERSION) scripts/release/publish.sh
 
 # Security checks, the same as .github/workflows/security.yml; reports in security-reports/.
 # Findings are reported; SECURITY_ENFORCE=true makes them fail. Needs Docker, nothing else.
