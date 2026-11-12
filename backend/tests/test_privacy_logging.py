@@ -7,8 +7,13 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import ProgrammingError
 
+from app.config import get_settings
+from app.db import get_engine
 from app.main import create_app
+from tests.database import needs_database, use_database
 
 BACKEND = Path(__file__).resolve().parent.parent
 
@@ -50,3 +55,18 @@ def test_container_starts_without_access_log() -> None:
     dockerfile = (BACKEND / "Dockerfile").read_text(encoding="utf-8")
     command = re.search(r"^CMD \[(.*?)\]", dockerfile, re.MULTILINE | re.DOTALL)
     assert command is not None and '"--no-access-log"' in command.group(1)
+
+
+@needs_database
+def test_coordinates_do_not_reach_a_database_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failed statement is logged with its message; the bound coordinates must not be in it."""
+    use_database(monkeypatch)
+    get_settings.cache_clear()
+    get_engine.cache_clear()
+    try:
+        with pytest.raises(ProgrammingError) as error, get_engine().connect() as conn:
+            conn.execute(text("SELECT * FROM no_such_table WHERE lat = :lat"), {"lat": 54.51392})
+        assert "54.51392" not in str(error.value)
+    finally:
+        get_settings.cache_clear()
+        get_engine.cache_clear()

@@ -13,7 +13,9 @@ class Base(DeclarativeBase):
 
 @lru_cache
 def get_engine() -> Engine:
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    # A failed statement is logged with its traceback; hide_parameters keeps the bound values
+    # (such as the user's coordinates in /api/cities/nearest) out of that message.
+    return create_engine(get_settings().database_url, pool_pre_ping=True, hide_parameters=True)
 
 
 def get_session() -> Iterator[Session]:
