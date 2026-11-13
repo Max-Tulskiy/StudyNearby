@@ -38,6 +38,9 @@ make update-data  ─ checks the signature, then over SSH ───────�
   database and the new one is dropped. The current and the previous database stay.
 - **The API can only read.** It connects as `postupay_reader`, which has `SELECT` and nothing
   else.
+- **No log keeps where a student is.** There are no access logs; Caddy's error log keeps the path
+  of a failed request without its query, client address or headers, and container output is
+  capped at 30 MB per service. `make security-dynamic` checks it by making the proxy fail.
 - **Configuration lives in `/etc`, secrets in the vault.** Ansible writes the stack, the Caddyfile
   and the env files into `/etc/postupay` (root's, readable by the `postupay` group only) and the
   containers mount them from there. The secrets come from the environment's Ansible Vault and are

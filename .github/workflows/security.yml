@@ -100,6 +100,8 @@ jobs:
         env:
           # Deeper at night; a quick pass otherwise.
           FUZZ_EXAMPLES: ${{ github.event_name == 'schedule' && '500' || '50' }}
+      # Last: it stops the API for a moment to make the proxy fail.
+      - run: scripts/security/privacy-logs.sh
       - if: always()
         run: scripts/security/stack.sh down
       - if: always()

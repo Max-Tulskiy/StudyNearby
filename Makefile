@@ -113,11 +113,13 @@ security:
 	scripts/security/sca.sh
 	scripts/security/containers.sh
 
-# DAST (ZAP) and API fuzzing (Schemathesis) against a throwaway production stack.
+# DAST (ZAP), API fuzzing (Schemathesis) and the web server's logs against a throwaway production
+# stack. The log check is last: it stops the API for a moment.
 security-dynamic:
 	scripts/security/stack.sh up
 	scripts/security/dast.sh; dast=$$?; scripts/security/fuzz-api.sh; fuzz=$$?; \
-		scripts/security/stack.sh down; exit $$((dast || fuzz))
+		scripts/security/privacy-logs.sh; logs=$$?; \
+		scripts/security/stack.sh down; exit $$((dast || fuzz || logs))
 
 # Property-based fuzzing at nightly depth (the normal depth runs with every `make check`).
 fuzz:
