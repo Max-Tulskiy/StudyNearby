@@ -263,7 +263,6 @@ function RelocStep() {
       <div className="col g8" role="radiogroup" aria-label="Готовность переехать">
         {opts.filter((o) => o.show).map((o) => <Radio key={o.id} on={p.relocate === o.id} title={o.title} hint={o.hint} onClick={() => updateProfile({ relocate: o.id })} />)}
       </div>
-      <p className="xs mu rw g6" style={{ marginTop: 8 }}><Icon as={ICheck} size={16} />Ответы сохраняются только в твоём браузере</p>
     </div>
   )
 }

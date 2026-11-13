@@ -9,7 +9,7 @@ import { compareStore } from '../state/compare'
 import { profileStore, statusLabels, useProfile } from '../state/profile'
 import { applyTheme, readTheme, saveTheme, type Theme } from '../theme/theme'
 import { Icon } from '../ui/Icon'
-import { IEdit, ILock, IMonitor, IMoon, IRight, IShield, ISun, ITrash, IBook, ICalendar } from '../ui/icons'
+import { IEdit, IMonitor, IMoon, IRight, IShield, ISun, ITrash, IBook, ICalendar } from '../ui/icons'
 import { Modal } from '../ui/Modal'
 import { PageTitle } from '../ui/TopBar'
 import { useToast } from '../ui/Toast'
@@ -127,7 +127,6 @@ export function More() {
           </button>
         </div>
         <MyData />
-        <p className="xs mu rw g6"><Icon as={ILock} size={16} />Хранится только в этом браузере</p>
       </section>
 
       <section className="col g8" aria-label="Материалы">

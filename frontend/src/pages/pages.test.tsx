@@ -338,10 +338,16 @@ describe('my data', () => {
     expect(localStorage.getItem('postupay.profile')).toBeNull()
   })
 
-  it('shows what the app knows, and that it stays in the browser', () => {
+  it('shows what the app knows', () => {
     renderApp('/more', answered)
     expect(screen.getByText('Русский язык')).toBeInTheDocument()
-    expect(screen.getByText('Хранится только в этом браузере')).toBeInTheDocument()
+  })
+
+  it('says on the privacy page what the server logs, and that scores stay in the browser', () => {
+    renderApp('/privacy')
+    expect(screen.getByText(/IP-адрес, адрес запроса и браузер/)).toBeInTheDocument()
+    expect(screen.getByText(/Баллы и ответы на наш сервер не уходят/)).toBeInTheDocument()
+    expect(screen.queryByText(/Анонимная статистика/)).toBeNull()
   })
 
   it('applies a theme override at once', async () => {

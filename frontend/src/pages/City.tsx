@@ -7,7 +7,7 @@ import type { City } from '../data/types'
 import { institutionsWord } from '../lib/format'
 import { updateProfile, useProfile } from '../state/profile'
 import { Icon } from '../ui/Icon'
-import { IAlertC, ICheck, ILocate, ILock, IPin, ISearch, IX } from '../ui/icons'
+import { IAlertC, ILocate, ILock, IPin, ISearch, IX } from '../ui/icons'
 import { TopBar } from '../ui/TopBar'
 import { ErrorView } from '../ui/States'
 
@@ -192,7 +192,7 @@ export function CityPage() {
           <Icon as={ILock} className="acc" />
           <div className="col g4">
             <h3 className="t3" style={{ fontSize: 14 }}>Геопозиция — только по кнопке</h3>
-            <p className="sm mu">Мы спросим разрешение, когда нажмёшь «Определить». Узнаем по ней город и сразу забудем координаты: они нигде не сохраняются.</p>
+            <p className="sm mu">Мы спросим разрешение, когда нажмёшь «Определить», и найдём по ней ближайший город.</p>
           </div>
         </section>
         <div className="col g8">
@@ -253,7 +253,6 @@ function CityConfirmation({ city, approx, note, setMode, finish }: { city: City;
             <div className="rw sb"><span className="b">В регионе</span><b className="b num">{stats?.inRegion ?? '…'}</b></div>
             <div className="rw sb"><span className="b">В соседних регионах и рядом</span><b className="b num">{stats?.inNear ?? '…'}</b></div>
           </section>
-          <p className="xs mu rw g6"><Icon as={ICheck} size={16} />Координаты уже удалены. Сохранили только название города — в твоём браузере.</p>
         </main>
         <div className="foot">
           <button type="button" className="btn btn-o" onClick={() => setMode('manual')}>Изменить</button>

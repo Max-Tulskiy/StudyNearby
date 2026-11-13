@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { getCity, getRegion, listArticles } from '../data/api'
 import { Icon } from '../ui/Icon'
-import { IArrow, IClock, IEdit, ILock, IPin, IRight, IScale, IShield } from '../ui/icons'
+import { IArrow, IClock, IEdit, IPin, IRight, IScale, IShield } from '../ui/icons'
 import { Logo } from '../ui/Logo'
 import { profileStore, updateProfile, useProfile } from '../state/profile'
 
@@ -133,7 +133,6 @@ export function Home() {
             ))}
           </div>
         </section>
-        <p className="xs mu rw g6"><Icon as={ILock} size={16} />Без регистрации. Данные — только в твоём браузере.</p>
       </main>
     </>
   )

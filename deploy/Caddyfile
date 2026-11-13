@@ -1,20 +1,26 @@
-# No log keeps a request's query, client address or headers: the nearest-city query carries the
-# student's coordinates. Access logs are off (no `log` in the site). The error log (http.log.error)
-# and any other logger that writes the request go through this default log, where the filter drops
-# those fields and keeps the path, so a proxy failure still says what failed and when.
+# Every log line that carries a request goes through this filter. The client address, the path and
+# the query stay, so the logs show who sends what (kept 7 days on the server). Two things never
+# stay: the coordinates of the nearest-city query (lat, lon), which locate a student, and
+# credentials in headers. scripts/security/privacy-logs.sh checks it.
+(log_filter) {
+    format filter {
+        wrap json
+        fields {
+            request>uri query {
+                delete lat
+                delete lon
+            }
+            request>headers>Cookie delete
+            request>headers>Authorization delete
+        }
+    }
+}
+
+# The default log carries the error log (http.log.error) and everything but the access log.
 {
     log default {
         output stderr
-        format filter {
-            wrap json
-            fields {
-                request>uri regexp [?].*$ ""
-                request>remote_ip delete
-                request>remote_port delete
-                request>client_ip delete
-                request>headers delete
-            }
-        }
+        import log_filter
     }
 }
 
@@ -34,7 +40,11 @@
         Content-Security-Policy "default-src 'self'; script-src 'self' https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://yastatic.net; style-src 'self' 'unsafe-inline' https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://yastatic.net; img-src 'self' data: blob: https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://*.maps.yandex.net https://yastatic.net; connect-src 'self' https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://*.maps.yandex.net; worker-src 'self' data: blob: https://api-maps.yandex.ru https://*.api-maps.yandex.ru https://yastatic.net; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     }
 
-    # No access log here: see the default log at the top for what the error log may keep.
+    # The access log: one line per request, filtered as described at the top.
+    log {
+        output stderr
+        import log_filter
+    }
 
     handle /api/* {
         reverse_proxy api:8000
