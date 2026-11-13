@@ -20,3 +20,14 @@ vault_postupay_yandex_maps_api_key: "CHANGE_ME"
 # A GHCR token with read:packages only, and its user.         POSTUPAY_REGISTRY_USER / _TOKEN
 vault_postupay_registry_user: "CHANGE_ME"
 vault_postupay_registry_token: "CHANGE_ME"
+
+# The monitoring (postupay_monitoring_enabled). The database role of postgres_exporter and the
+# Grafana administrator: generated, hex.                       POSTUPAY_DB_MONITOR_PASSWORD
+vault_postupay_db_monitor_password: "GENERATE"
+#                                                             POSTUPAY_GRAFANA_ADMIN_PASSWORD
+vault_postupay_grafana_admin_password: "GENERATE"
+# The alerts' Telegram bot (from @BotFather) and the chat it writes to (a number, negative for a
+# group: send the bot a message, then read chat.id at
+# https://api.telegram.org/bot<token>/getUpdates).            POSTUPAY_TELEGRAM_BOT_TOKEN / _CHAT_ID
+vault_postupay_telegram_bot_token: "CHANGE_ME"
+vault_postupay_telegram_chat_id: "CHANGE_ME"

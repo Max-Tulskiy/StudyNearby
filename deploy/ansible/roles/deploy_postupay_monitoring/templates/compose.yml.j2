@@ -1,0 +1,172 @@
+# Written by Ansible (deploy_postupay_monitoring); change the role, not this file.
+# The monitoring of this server. Nothing is published but Grafana, on the loopback; everything
+# else talks over the two networks. Configuration from {{ postupay_monitoring_etc }}, read-only.
+x-common: &common
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  # Into the host's journal like the application, 7 days; Vector skips these lines (vector.yaml).
+  logging:
+    driver: journald
+    options:
+      tag: "{{ '{{' }}.Name{{ '}}' }}"
+
+services:
+  victoriametrics:
+    <<: *common
+    image: {{ postupay_monitoring_images.victoriametrics }}
+    command:
+      - -storageDataPath=/storage
+      - -retentionPeriod={{ postupay_monitoring_retention_days }}d
+      - -promscrape.config=/etc/victoriametrics/scrape.yml
+      - -promscrape.config.strictParse=true
+    volumes:
+      - {{ postupay_monitoring_etc }}/scrape.yml:/etc/victoriametrics/scrape.yml:ro
+      - victoriametrics:/storage
+    networks: [default, app]
+    mem_limit: {{ postupay_monitoring_memory.victoriametrics }}
+
+  vmalert:
+    <<: *common
+    image: {{ postupay_monitoring_images.vmalert }}
+    command:
+      - -datasource.url=http://victoriametrics:8428
+      - -notifier.url=http://alertmanager:9093
+      - -rule=/etc/vmalert/alerts.yml
+      - -evaluationInterval=30s
+      # The alerts' state survives a restart: written to and read back from VictoriaMetrics.
+      - -remoteWrite.url=http://victoriametrics:8428
+      - -remoteRead.url=http://victoriametrics:8428
+    volumes:
+      - {{ postupay_monitoring_etc }}/alerts.yml:/etc/vmalert/alerts.yml:ro
+    depends_on: [victoriametrics, alertmanager]
+    mem_limit: {{ postupay_monitoring_memory.vmalert }}
+
+  alertmanager:
+    <<: *common
+    image: {{ postupay_monitoring_images.alertmanager }}
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=
+    volumes:
+      - {{ postupay_monitoring_etc }}/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - {{ postupay_monitoring_etc }}/secrets/telegram_token:/run/secrets/telegram_token:ro
+      - alertmanager:/alertmanager
+    mem_limit: {{ postupay_monitoring_memory.alertmanager }}
+
+  loki:
+    <<: *common
+    image: {{ postupay_monitoring_images.loki }}
+    command: [-config.file=/etc/loki/loki.yml]
+    volumes:
+      - {{ postupay_monitoring_etc }}/loki.yml:/etc/loki/loki.yml:ro
+      - {{ postupay_monitoring_etc }}/loki-rules.yml:/etc/loki/rules/fake/rules.yml:ro
+      - loki:/loki
+    mem_limit: {{ postupay_monitoring_memory.loki }}
+
+  # Reads the host's journal (the containers', sshd's and the firewall's lines) into Loki.
+  vector:
+    <<: *common
+    image: {{ postupay_monitoring_images.vector }}
+    command: [--config, /etc/vector/vector.yaml]
+    volumes:
+      - {{ postupay_monitoring_etc }}/vector.yaml:/etc/vector/vector.yaml:ro
+      - /var/log/journal:/var/log/journal:ro
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - vector:/var/lib/vector
+    depends_on: [loki]
+    mem_limit: {{ postupay_monitoring_memory.vector }}
+
+  grafana:
+    <<: *common
+    image: {{ postupay_monitoring_images.grafana }}
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      # Read once, when Grafana creates its database; later changes: grafana cli admin
+      # reset-admin-password in the container.
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_SERVER_ROOT_URL: http://127.0.0.1:{{ postupay_monitoring_grafana_port }}/
+    volumes:
+      - {{ postupay_monitoring_etc }}/grafana/provisioning:/etc/grafana/provisioning:ro
+      - {{ postupay_monitoring_etc }}/grafana/dashboards:/var/lib/grafana-dashboards:ro
+      - {{ postupay_monitoring_etc }}/secrets/grafana_admin_password:/run/secrets/grafana_admin_password:ro
+      - grafana:/var/lib/grafana
+    ports:
+      - "127.0.0.1:{{ postupay_monitoring_grafana_port }}:3000"
+    depends_on: [victoriametrics, loki]
+    mem_limit: {{ postupay_monitoring_memory.grafana }}
+
+  # The host: CPU, memory, disks, load. In the bridge network, so the network counters are its
+  # own, not the host's; per-container traffic is cAdvisor's.
+  node-exporter:
+    <<: *common
+    image: {{ postupay_monitoring_images.node_exporter }}
+    command:
+      - --path.rootfs=/host
+      - --collector.textfile.directory=/textfile
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+)($|/)
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+      - {{ postupay_metrics_dir }}:/textfile:ro
+    mem_limit: {{ postupay_monitoring_memory.node_exporter }}
+
+  cadvisor:
+    <<: *common
+    image: {{ postupay_monitoring_images.cadvisor }}
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --store_container_labels=false
+      - --disable_metrics=advtcp,cpu_topology,cpuset,hugetlb,memory_numa,percpu,process,referenced_memory,resctrl,sched,tcp,udp
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    devices: [/dev/kmsg]
+    mem_limit: {{ postupay_monitoring_memory.cadvisor }}
+
+  postgres-exporter:
+    <<: *common
+    image: {{ postupay_monitoring_images.postgres_exporter }}
+    environment:
+      DATA_SOURCE_URI: db:5432/postgres?sslmode=disable
+      DATA_SOURCE_USER: postupay_monitor
+      DATA_SOURCE_PASS_FILE: /run/secrets/db_monitor_password
+    volumes:
+      - {{ postupay_monitoring_etc }}/secrets/db_monitor_password:/run/secrets/db_monitor_password:ro
+    networks: [default, app]
+    mem_limit: {{ postupay_monitoring_memory.postgres_exporter }}
+
+  blackbox-exporter:
+    <<: *common
+    image: {{ postupay_monitoring_images.blackbox_exporter }}
+    command: [--config.file=/etc/blackbox/blackbox.yml]
+    volumes:
+      - {{ postupay_monitoring_etc }}/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    # The site's name points at the host, whose published 443 is Caddy: the probe takes the
+    # visitor's way in, without depending on public DNS.
+    extra_hosts:
+      - "{{ postupay_site_address }}:host-gateway"
+    mem_limit: {{ postupay_monitoring_memory.blackbox_exporter }}
+
+networks:
+  app:
+    name: {{ postupay_monitoring_app_network }}
+    external: true
+
+volumes:
+  victoriametrics:
+  alertmanager:
+  loki:
+  vector:
+  grafana:

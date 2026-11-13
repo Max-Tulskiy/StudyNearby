@@ -1,0 +1,23 @@
+---
+# The images are pinned by digest: one already on the host is the right one, and only a missing
+# one is pulled. Retried, as a registry or DNS hiccup should not fail a deploy.
+- name: Start the monitoring
+  ansible.builtin.command: "{{ postupay_monitoring_compose }} up -d --remove-orphans --pull missing"
+  register: postupay_monitoring_up
+  changed_when: postupay_monitoring_up.stderr is search('Creat|Recreat|Remov')
+  retries: 3
+  delay: 10
+  until: postupay_monitoring_up is succeeded
+
+# A bind-mounted file changed: compose cannot see it, the service reading it is restarted (a
+# container just created by `up` restarts for nothing, which is harmless). Grafana for its data
+# sources only; the dashboards it rereads itself.
+- name: Restart what reads a changed file
+  ansible.builtin.command: "{{ postupay_monitoring_compose }} restart {{ item }}"
+  loop: >-
+    {{ ((postupay_monitoring_config.results + postupay_monitoring_logs.results
+         + postupay_monitoring_secrets.results)
+        | selectattr('changed') | map(attribute='item.service') | list
+        + (['grafana'] if postupay_monitoring_grafana is changed else []))
+       | unique }}
+  changed_when: true

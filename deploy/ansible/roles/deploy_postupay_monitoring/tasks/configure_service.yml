@@ -1,0 +1,93 @@
+---
+# Everything under {{ postupay_monitoring_etc }} is root's. The configuration is world-readable,
+# as the containers run as their own users (Grafana 472, the rest nobody or root) and nothing in it
+# is secret; the secrets are readable by the one group that runs the container reading them.
+- name: Create the monitoring's directories
+  ansible.builtin.file:
+    path: "{{ postupay_monitoring_etc }}/{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "", mode: "0755" }
+    - { path: secrets, mode: "0755" }
+    - { path: grafana, mode: "0755" }
+
+- name: Write the compose command
+  ansible.builtin.template:
+    src: postupay-monitoring-compose.j2
+    dest: "{{ postupay_monitoring_compose }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the stack
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ postupay_monitoring_etc }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# service: the container that reads the file, restarted when it changes (deploy_compose.yml).
+- name: Write the configuration
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ postupay_monitoring_etc }}/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: scrape.yml.j2, dest: scrape.yml, service: victoriametrics }
+    - { src: alerts.yml.j2, dest: alerts.yml, service: vmalert }
+    - { src: alertmanager.yml.j2, dest: alertmanager.yml, service: alertmanager }
+    - { src: loki.yml.j2, dest: loki.yml, service: loki }
+    - { src: blackbox.yml.j2, dest: blackbox.yml, service: blackbox-exporter }
+  loop_control:
+    label: "{{ item.dest }}"
+  register: postupay_monitoring_config
+
+# Copied as they are: their own {{ }} are Loki's and Vector's templates, not Ansible's.
+- name: Write the log configuration
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ postupay_monitoring_etc }}/{{ item.src }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: loki-rules.yml, service: loki }
+    - { src: vector.yaml, service: vector }
+  loop_control:
+    label: "{{ item.src }}"
+  register: postupay_monitoring_logs
+
+# The dashboards are reread by Grafana every few seconds; the data sources only at its start.
+- name: Write Grafana's data sources and dashboards
+  ansible.builtin.copy:
+    src: grafana/
+    dest: "{{ postupay_monitoring_etc }}/grafana/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  register: postupay_monitoring_grafana
+
+- name: Write the secrets
+  ansible.builtin.copy:
+    dest: "{{ postupay_monitoring_etc }}/secrets/{{ item.name }}"
+    content: "{{ item.value }}"
+    owner: root
+    group: "{{ item.group }}"
+    mode: "0640"
+  loop:
+    - { name: db_monitor_password, value: "{{ postupay_db_monitor_password }}",
+        group: "{{ postupay_monitoring_nobody_gid }}", service: postgres-exporter }
+    - { name: grafana_admin_password, value: "{{ postupay_grafana_admin_password }}",
+        group: "{{ postupay_monitoring_grafana_gid }}", service: grafana }
+    # Empty without a bot: the mount needs the file, Alertmanager then has no Telegram receiver.
+    - { name: telegram_token, value: "{{ postupay_telegram_bot_token }}",
+        group: "{{ postupay_monitoring_nobody_gid }}", service: alertmanager }
+  register: postupay_monitoring_secrets
+  no_log: true

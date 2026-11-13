@@ -1,0 +1,23 @@
+# The log alerts, evaluated by Loki's ruler (deploy_postupay_monitoring). Labels come from
+# vector.yaml: service (the container or the unit) and logger (Caddy's logger name).
+groups:
+  - name: security
+    rules:
+      # The WAF writes one line per matched rule; a scanner makes hundreds in minutes. In
+      # DetectionOnly this is the sign to look at what it tried (Grafana, Security dashboard).
+      - alert: WafAttackWave
+        expr: |
+          sum(count_over_time({service="postupay-web-1", logger="http.handlers.waf"} |= "Coraza" [10m])) > 200
+        for: 0m
+        labels: { severity: info }
+        annotations:
+          summary: "WAF: {{ $value }} срабатываний правил за 10 минут"
+
+      # Passwords are off (prepare_postupay_host), so these are bots trying users and keys.
+      - alert: SshLoginWave
+        expr: |
+          sum(count_over_time({service="ssh"} |~ "Invalid user|authenticating user|Connection closed by .* \\[preauth\\]" [10m])) > 100
+        for: 0m
+        labels: { severity: info }
+        annotations:
+          summary: "SSH: {{ $value }} неудачных попыток входа за 10 минут"

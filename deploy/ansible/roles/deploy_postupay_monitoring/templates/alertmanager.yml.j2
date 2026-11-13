@@ -1,0 +1,35 @@
+# Written by Ansible (deploy_postupay_monitoring). Every alert goes to one Telegram chat; without a
+# bot in the vault the alerts are only seen in Grafana (Alerting) and here.
+route:
+  receiver: telegram
+  group_by: [alertname]
+  group_wait: 30s
+  group_interval: 5m
+  # A problem that is still there is repeated: critical every hour, the rest twice a day.
+  repeat_interval: 12h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: telegram
+      repeat_interval: 1h
+
+# A critical alert hides the warnings it causes (the site down makes everything else slow).
+inhibit_rules:
+  - source_matchers: [alertname="SiteDown"]
+    target_matchers: [severity=~"warning|info"]
+
+receivers:
+  - name: telegram
+{% if postupay_telegram_bot_token | length > 0 %}
+    telegram_configs:
+      - bot_token_file: /run/secrets/telegram_token
+        chat_id: {{ postupay_telegram_chat_id | int }}
+        parse_mode: HTML
+        send_resolved: true
+        message: |-
+{% raw %}
+          {{ if eq .Status "firing" }}🔴{{ else }}✅{{ end }} <b>Поступай рядом</b>{{ if eq .Status "resolved" }}: исправлено{{ end }}
+          {{ range .Alerts }}
+          {{ if eq .Labels.severity "critical" }}‼️ {{ end }}{{ .Annotations.summary }}{{ if eq .Status "resolved" }} (было){{ end }}
+          {{ end }}
+{% endraw %}
+{% endif %}

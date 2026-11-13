@@ -1,0 +1,129 @@
+# Written by Ansible (deploy_postupay_monitoring). The metric alerts (vmalert -> Alertmanager ->
+# Telegram); the log alerts are Loki's (loki-rules.yml). severity: critical wants action now,
+# warning today, info when convenient. The summaries are what the Telegram message says.
+{% raw %}
+groups:
+  - name: host
+    rules:
+      - alert: ScrapeTargetDown
+        expr: up == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Не отвечает {{ $labels.job }} ({{ $labels.instance }})"
+
+      - alert: DiskAlmostFull
+        expr: |
+          1 - node_filesystem_avail_bytes{mountpoint="/", fstype!="rootfs"}
+            / node_filesystem_size_bytes{mountpoint="/", fstype!="rootfs"} > 0.8
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Диск занят на {{ $value | humanizePercentage }}"
+
+      - alert: MemoryAlmostFull
+        expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.9
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Память занята на {{ $value | humanizePercentage }}"
+
+  - name: containers
+    rules:
+      - alert: ContainerMissing
+        expr: |
+          count(time() - container_last_seen{name=~"postupay-(db|api|web)-1"} < 120) < 3
+            or absent(container_last_seen{name=~"postupay-(db|api|web)-1"})
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Не работает один из контейнеров приложения (db, api, web)"
+
+      - alert: ContainerRestarting
+        expr: changes(container_start_time_seconds{name=~"postupay-.+"}[30m]) > 2
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.name }} перезапускался {{ $value }} раз за 30 минут"
+
+      - alert: ContainerNearMemoryLimit
+        expr: |
+          container_memory_working_set_bytes{name=~"postupay-.+"}
+            / (container_spec_memory_limit_bytes{name=~"postupay-.+"} > 0) > 0.9
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.name }} у предела памяти ({{ $value | humanizePercentage }})"
+
+  - name: application
+    rules:
+      - alert: SiteDown
+        expr: probe_success{job="site"} == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: "Сайт не отвечает: {{ $labels.instance }}"
+
+      - alert: ApiErrors
+        expr: |
+          sum(rate(postupay_http_request_duration_seconds_count{status=~"5.."}[5m]))
+            / sum(rate(postupay_http_request_duration_seconds_count[5m])) > 0.01
+          and sum(rate(postupay_http_request_duration_seconds_count[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "API отвечает ошибкой 5xx на {{ $value | humanizePercentage }} запросов"
+
+      - alert: ApiSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(
+            postupay_http_request_duration_seconds_bucket{route!="unmatched"}[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "95% запросов к API дольше {{ $value | humanizeDuration }}"
+
+      - alert: RateLimited
+        expr: sum(rate(caddy_http_request_duration_seconds_count{code="429"}[5m])) * 60 > 30
+        for: 5m
+        labels: { severity: info }
+        annotations:
+          summary: "Ограничение частоты отклоняет {{ $value | printf \"%.0f\" }} запросов в минуту"
+
+      - alert: BackupMissing
+        expr: |
+          time() - postupay_backup_last_success_timestamp_seconds > 26 * 3600
+            or absent(postupay_backup_last_success_timestamp_seconds)
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "Резервной копии базы больше суток"
+
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "postgres_exporter не может подключиться к базе"
+{% endraw %}
+{% if postupay_monitoring_cert_alert_days | int > 0 %}
+
+      - alert: CertificateExpiring
+        expr: |
+          min(probe_ssl_earliest_cert_expiry{job="site"}) - time()
+            < {{ postupay_monitoring_cert_alert_days }} * 86400
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+{% raw %}
+          summary: "Сертификат сайта истекает через {{ $value | humanizeDuration }}"
+{% endraw %}
+{% endif %}
+
+      - alert: DataStale
+        expr: |
+          time() - max(postupay_data_updated_timestamp_seconds)
+            > {{ postupay_monitoring_data_alert_days }} * 86400
+        for: 1h
+        labels: { severity: info }
+        annotations:
+          summary: "Данные не обновлялись дольше {{ postupay_monitoring_data_alert_days }} дней"

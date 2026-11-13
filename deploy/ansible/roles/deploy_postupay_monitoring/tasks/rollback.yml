@@ -1,0 +1,27 @@
+---
+# Removes the monitoring, before the application's rollback: that one removes the network the
+# monitoring is attached to and /etc/postupay around its configuration. The same toggles:
+#   postupay_remove_data      the stored metrics, logs and Grafana's database (off: kept, a later
+#                             deploy comes back with the history)
+#   postupay_remove_images    the pulled images
+- name: Find out whether the monitoring is installed
+  ansible.builtin.stat:
+    path: "{{ postupay_monitoring_compose }}"
+  register: postupay_monitoring_installed
+
+- name: Stop and remove the monitoring's containers
+  ansible.builtin.command:
+    argv: >-
+      {{ [postupay_monitoring_compose, 'down', '--remove-orphans']
+         + (['--volumes'] if postupay_remove_data | default(false) | bool else [])
+         + (['--rmi', 'all'] if postupay_remove_images | default(false) | bool else []) }}
+  changed_when: true
+  when: postupay_monitoring_installed.stat.exists
+
+- name: Remove the monitoring's command and configuration with its secrets
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ postupay_monitoring_compose }}"
+    - "{{ postupay_monitoring_etc }}"

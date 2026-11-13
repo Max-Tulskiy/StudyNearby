@@ -4,7 +4,7 @@ UV ?= uv
 
 .PHONY: install check check-backend check-frontend e2e up down prod-up prod-data prod-down \
 	restore-db security security-dynamic fuzz release-keys release vault deploy update update-data \
-	rollback
+	rollback monitoring
 
 # Ansible runs from PyPI at a fixed version through uv; nothing is installed globally.
 # ENV is the environment (deploy/ansible/inventory/<ENV>/): prod or test. Its vault is opened with
@@ -105,6 +105,10 @@ update-data:
 
 rollback:
 	$(ANSIBLE_PLAYBOOK) playbooks/rollback_postupay.yaml
+
+# Only the monitoring, e.g. after changing its alerts or dashboards (deploy includes it).
+monitoring:
+	$(ANSIBLE_PLAYBOOK) playbooks/deploy_postupay_monitoring.yaml
 
 # Security checks, the same as .github/workflows/security.yml; reports in security-reports/.
 # Findings are reported; SECURITY_ENFORCE=true makes them fail. Needs Docker, nothing else.

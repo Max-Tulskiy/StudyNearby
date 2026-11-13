@@ -1,0 +1,12 @@
+# Written by Ansible (deploy_postupay_monitoring). How the site is probed (scrape.yml, job site).
+modules:
+  https_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      method: GET
+      valid_status_codes: [200]
+      fail_if_not_ssl: true
+      preferred_ip_protocol: ip4
+      tls_config:
+        insecure_skip_verify: {{ (not postupay_monitoring_probe_verify_tls) | lower }}

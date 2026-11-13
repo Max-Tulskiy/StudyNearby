@@ -1,7 +1,7 @@
 ---
-# Removes what deploy_postupay.yaml installed: the stack, its configuration, state, commands and
-# backup timer, then the service user. The database volume and the backups survive by default; the
-# firewall and the SSH settings always stay (they protect the host, not the service).
+# Removes what deploy_postupay.yaml installed: the monitoring, the stack, its configuration, state,
+# commands and backup timer, then the service user. The database volume and the backups survive by
+# default; the firewall and the SSH settings always stay (they protect the host, not the service).
 #
 #   make rollback ENV=test
 #   # also every data release and the backups:
@@ -20,6 +20,12 @@
     postupay_remove_images: false
     postupay_remove_docker: false
   tasks:
+    # First: it is attached to the application's network and lives inside its /etc/postupay.
+    - name: Remove the monitoring
+      ansible.builtin.include_role:
+        name: deploy_postupay_monitoring
+        tasks_from: rollback
+
     - name: Remove the stack and its files
       ansible.builtin.include_role:
         name: deploy_postupay

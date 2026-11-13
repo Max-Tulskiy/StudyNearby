@@ -1,8 +1,9 @@
 ---
 # The whole deployment, on a fresh Ubuntu 24.04/26.04 server (x86_64 or arm64) or again on a
 # running one: Docker and the host hardening, the configuration in /etc/postupay with the secrets
-# from the vault, the code release named by the signed release.json, the daily backup. Running it
-# again is safe and changes only what drifted. Data comes after: update_postupay_data.yaml.
+# from the vault, the code release named by the signed release.json, the daily backup, and the
+# monitoring when postupay_monitoring_enabled. Running it again is safe and changes only what
+# drifted. Data comes after: update_postupay_data.yaml.
 #
 #   make deploy ENV=prod
 - name: Check the release on this computer
@@ -28,3 +29,5 @@
   roles:
     - role: prepare_postupay_host
     - role: deploy_postupay
+    - role: deploy_postupay_monitoring
+      when: postupay_monitoring_enabled | bool

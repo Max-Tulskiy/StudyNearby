@@ -1,0 +1,61 @@
+# The host's journal into Loki (deploy_postupay_monitoring): the application's containers (Caddy's
+# access, error and WAF lines among them), sshd and the firewall. The monitoring's own containers
+# stay in the journal only. Labels are few and small (service, logger, level); the client address
+# and the path stay in the line, where a query finds them, not in a label.
+data_dir: /var/lib/vector
+
+sources:
+  journal:
+    type: journald
+    journal_directory: /var/log/journal
+  self:
+    type: internal_metrics
+
+transforms:
+  pick:
+    type: filter
+    inputs: [journal]
+    condition: |
+      name = string(.CONTAINER_NAME) ?? ""
+      id = string(.SYSLOG_IDENTIFIER) ?? ""
+      app = starts_with(name, "postupay-") && !starts_with(name, "postupay-monitoring-")
+      ssh = id == "sshd" || id == "sshd-session"
+      firewall = id == "kernel" && contains(string(.message) ?? "", "[UFW ")
+      app || ssh || firewall
+
+  shape:
+    type: remap
+    inputs: [pick]
+    source: |
+      name = string(.CONTAINER_NAME) ?? ""
+      .service = if name != "" { name } else if .SYSLOG_IDENTIFIER == "kernel" { "firewall" } else { "ssh" }
+      .logger = ""
+      .level = ""
+      # Caddy and the API write JSON lines: their logger and level become labels.
+      parsed, err = parse_json(string(.message) ?? "")
+      if err == null && is_object(parsed) {
+        .logger = string(parsed.logger) ?? ""
+        .level = string(parsed.level) ?? ""
+      }
+      . = { "message": .message, "timestamp": .timestamp, "service": .service, "logger": .logger, "level": .level }
+
+sinks:
+  loki:
+    type: loki
+    inputs: [shape]
+    endpoint: http://loki:3100
+    encoding:
+      codec: text
+    labels:
+      service: "{{ service }}"
+      logger: "{{ logger }}"
+      level: "{{ level }}"
+    remove_label_fields: true
+    out_of_order_action: accept
+    healthcheck:
+      enabled: false
+
+  metrics:
+    type: prometheus_exporter
+    inputs: [self]
+    address: 0.0.0.0:9598

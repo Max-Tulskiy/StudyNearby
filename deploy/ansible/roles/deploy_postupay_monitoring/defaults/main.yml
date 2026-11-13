@@ -1,0 +1,61 @@
+---
+# The monitoring of one server, on that server: metrics and logs kept 7 days, alerts to Telegram,
+# Grafana on the loopback. What an operator sets (the flag, the secrets, the Telegram chat) is in
+# inventory/<env>/group_vars/postupay_vms.yml; what is here is the same for every deployment.
+
+# Its own compose project beside the application's (postupay), joined to the application's network
+# to scrape it. Configuration under /etc/postupay/monitoring (root's), data in Docker volumes.
+postupay_monitoring_project: postupay-monitoring
+postupay_monitoring_etc: /etc/postupay/monitoring
+postupay_monitoring_app_network: postupay_default
+postupay_monitoring_compose: /usr/local/sbin/postupay-monitoring-compose
+# Where the backup writes its metrics (deploy_postupay's postupay_metrics_dir, the same path; here
+# too for the monitoring's own playbook, which runs without that role).
+postupay_metrics_dir: /var/lib/postupay/metrics
+
+# How long metrics and logs are kept.
+postupay_monitoring_retention_days: 7
+
+# Grafana, through an SSH tunnel only: ssh -L 3000:127.0.0.1:3000 <server>.
+postupay_monitoring_grafana_port: 3000
+
+# The site checked from outside the application (blackbox_exporter). It is reached through the
+# host's own published port, so the probe goes through Caddy, the WAF and TLS like a visitor.
+# Off for a site with a certificate from Caddy's local CA (the test environment).
+postupay_monitoring_probe_verify_tls: true
+# The certificate alert, in days before expiry; 0 turns it off (Caddy's local CA renews every 12 h).
+postupay_monitoring_cert_alert_days: 14
+# The data are released by hand: older than this is worth a note, not an emergency.
+postupay_monitoring_data_alert_days: 45
+
+# Images by digest, like the scanners in scripts/security/lib.sh: Dependabot does not see them, so
+# they are updated by hand (a tag's digest: docker buildx imagetools inspect <image>:<tag>).
+postupay_monitoring_images:
+  victoriametrics: quay.io/victoriametrics/victoria-metrics:v1.155.0@sha256:f60dc268b54ecf87f6e09d740c2b732838aa9193090cc741417c9f6386a130df
+  vmalert: quay.io/victoriametrics/vmalert:v1.155.0@sha256:3256cba5ddaca5974eae6141105cec4ce37871f1c213f0a5c267ec0111bc68e1
+  alertmanager: quay.io/prometheus/alertmanager:v0.34.2@sha256:39d8bb3966c694a124428a3a88fbcffd40bd069129ecd47c059f8a3f17c55f3b
+  loki: docker.io/grafana/loki:3.7.9@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
+  # The Debian image: it has journalctl, which the journald source runs.
+  vector: docker.io/timberio/vector:0.61.0-debian@sha256:f6c23b5a7e16fb2838d33619ef7acf4bad2289a7cf22bc90efc2371f520c4ea2
+  grafana: docker.io/grafana/grafana:13.3.0@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205
+  node_exporter: quay.io/prometheus/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+  cadvisor: ghcr.io/google/cadvisor:v0.60.6@sha256:b8e7d1093144fd088f425ff003d75a4aa405de075db78dae3bc563730b1bd07a
+  postgres_exporter: quay.io/prometheuscommunity/postgres-exporter:v0.20.1@sha256:ac5ec343104fae0e2d84a27bb8d69b38430a11910c5382cad85d478d2bab713e
+  blackbox_exporter: quay.io/prometheus/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+
+# Memory limits, measured on the test VM with some headroom: the whole stack stays under 1 GB.
+postupay_monitoring_memory:
+  victoriametrics: 256m
+  vmalert: 64m
+  alertmanager: 64m
+  loki: 256m
+  vector: 128m
+  grafana: 192m
+  node_exporter: 48m
+  cadvisor: 128m
+  postgres_exporter: 48m
+  blackbox_exporter: 32m
+
+# uid/gid the containers run as, for the secret files they read (root owns them, the group reads).
+postupay_monitoring_nobody_gid: 65534 # alertmanager, postgres_exporter
+postupay_monitoring_grafana_gid: 0 # grafana runs as 472:0

@@ -1,0 +1,12 @@
+---
+# The monitoring next to the application (deploy_postupay): runs after it, joins its network and
+# reads its metrics, the backup's textfile and the host's journal.
+- name: Validate role inputs
+  ansible.builtin.import_tasks: validate_inputs.yml
+  tags: [always]
+
+- name: Write the configuration and the secrets
+  ansible.builtin.import_tasks: configure_service.yml
+
+- name: Start the monitoring
+  ansible.builtin.import_tasks: deploy_compose.yml

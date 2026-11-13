@@ -23,6 +23,12 @@ postupay_waf_mode: DetectionOnly
 postupay_rate_limit_api: 600
 postupay_rate_limit_nearest: 30
 
+# ── Monitoring (roles/deploy_postupay_monitoring) ────────────────────────────────────────────────
+# Metrics and logs kept 7 days on this server, alerts to Telegram, Grafana on 127.0.0.1:3000 (an
+# SSH tunnel: ssh -L 3000:127.0.0.1:3000 <server>). Off: no monitoring stack and no
+# postupay_monitor role in the database.
+postupay_monitoring_enabled: true
+
 # ── Secrets: vault first, then the environment, else empty (validate_inputs stops the run) ──────
 postupay_db_password: >-
   {{ vault_postupay_db_password
@@ -39,3 +45,15 @@ postupay_registry_user: >-
 postupay_registry_token: >-
   {{ vault_postupay_registry_token
      | default(lookup('ansible.builtin.env', 'POSTUPAY_REGISTRY_TOKEN') | default('', true), true) }}
+postupay_db_monitor_password: >-
+  {{ vault_postupay_db_monitor_password
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_DB_MONITOR_PASSWORD') | default('', true), true) }}
+postupay_grafana_admin_password: >-
+  {{ vault_postupay_grafana_admin_password
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_GRAFANA_ADMIN_PASSWORD') | default('', true), true) }}
+postupay_telegram_bot_token: >-
+  {{ vault_postupay_telegram_bot_token
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_TELEGRAM_BOT_TOKEN') | default('', true), true) }}
+postupay_telegram_chat_id: >-
+  {{ vault_postupay_telegram_chat_id
+     | default(lookup('ansible.builtin.env', 'POSTUPAY_TELEGRAM_CHAT_ID') | default('', true), true) }}

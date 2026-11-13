@@ -1,0 +1,51 @@
+# Written by Ansible (deploy_postupay_monitoring). Loki as one process on the local disk, the logs
+# kept {{ postupay_monitoring_retention_days }} days, the log alerts (loki-rules.yml) sent to Alertmanager.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  log_level: warn
+
+common:
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: "2026-01-01"
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: {{ postupay_monitoring_retention_days * 24 }}h
+  # Lines older than the retention would be dropped at once anyway.
+  reject_old_samples: true
+  reject_old_samples_max_age: {{ postupay_monitoring_retention_days * 24 }}h
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+ruler:
+  storage:
+    type: local
+    local:
+      directory: /etc/loki/rules
+  rule_path: /loki/rules-temp
+  alertmanager_url: http://alertmanager:9093
+  enable_api: true
+
+analytics:
+  reporting_enabled: false
