@@ -17,13 +17,18 @@ class MetaOut(BaseModel):
     updated: dict[str, datetime]
 
 
-@router.get("/meta")
-def get_meta(session: Annotated[Session, Depends(get_session)]) -> MetaOut:
-    """When each type of data was last refreshed successfully (types never loaded are absent)."""
+def latest_updates(session: Session) -> dict[str, datetime]:
+    """The latest successful update per type of data; also exported as a metric (app/metrics.py)."""
     rows = session.execute(
         select(Source.kind, func.max(ImportRun.finished_at))
         .join(Source, Source.id == ImportRun.source_id)
         .where(ImportRun.status == "succeeded", ImportRun.finished_at.is_not(None))
         .group_by(Source.kind)
     )
-    return MetaOut(updated={kind: finished for kind, finished in rows if finished is not None})
+    return {kind: finished for kind, finished in rows if finished is not None}
+
+
+@router.get("/meta")
+def get_meta(session: Annotated[Session, Depends(get_session)]) -> MetaOut:
+    """When each type of data was last refreshed successfully (types never loaded are absent)."""
+    return MetaOut(updated=latest_updates(session))

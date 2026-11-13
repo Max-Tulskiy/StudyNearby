@@ -8,6 +8,7 @@ from app.config import get_settings
 from app.errors import install_error_handlers
 from app.geography.api import router as geography_router
 from app.meta import router as meta_router
+from app.metrics import install_metrics
 
 
 def create_app() -> FastAPI:
@@ -21,6 +22,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Поступай рядом", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
     install_error_handlers(app)
+    install_metrics(app)
     app.include_router(geography_router)
     app.include_router(meta_router)
     app.include_router(admissions_router)
