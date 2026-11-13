@@ -21,6 +21,11 @@ postupay_state: /var/lib/postupay
 postupay_bin: /usr/local/sbin
 postupay_backup_dir: /var/backups/postupay
 postupay_backup_keep_days: 7
+# The backup's metrics for node_exporter's textfile collector (the monitoring mounts it).
+postupay_metrics_dir: "{{ postupay_state }}/metrics"
+# Whether the monitoring is deployed too; the inventory turns it on. Here it decides whether the
+# database gets the postupay_monitor role.
+postupay_monitoring_enabled: false
 
 # The compose project: containers, network and volumes are named after it.
 postupay_compose_project: postupay

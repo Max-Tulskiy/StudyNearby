@@ -8,3 +8,16 @@ file="{{ postupay_backup_dir }}/$db-$(date -u +%Y%m%dT%H%M%SZ).dump"
 {{ postupay_bin }}/postupay-compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$0"' "$db" > "$file.part"
 mv "$file.part" "$file"
 find {{ postupay_backup_dir }} -name '*.dump' -mtime +{{ postupay_backup_keep_days }} -delete
+# For the monitoring (node_exporter's textfile collector): when the last dump succeeded and its
+# size. A failed run leaves the old values, so the alert on the age fires.
+metrics="{{ postupay_metrics_dir }}/backup.prom"
+cat > "$metrics.part" <<METRICS
+# HELP postupay_backup_last_success_timestamp_seconds When the last database dump finished.
+# TYPE postupay_backup_last_success_timestamp_seconds gauge
+postupay_backup_last_success_timestamp_seconds $(date -u +%s)
+# HELP postupay_backup_last_size_bytes The size of the last database dump.
+# TYPE postupay_backup_last_size_bytes gauge
+postupay_backup_last_size_bytes $(stat -c %s "$file")
+METRICS
+chmod 644 "$metrics.part"
+mv "$metrics.part" "$metrics"

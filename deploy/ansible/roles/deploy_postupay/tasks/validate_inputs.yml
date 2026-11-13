@@ -35,6 +35,19 @@
     quiet: true
   no_log: true
 
+- name: Validate the monitoring's database password
+  ansible.builtin.assert:
+    that:
+      - postupay_db_monitor_password is match('^[0-9A-Za-z]{16,}$')
+      - postupay_db_monitor_password not in [postupay_db_password, postupay_db_reader_password]
+    fail_msg: >-
+      With the monitoring on, set vault_postupay_db_monitor_password (or
+      POSTUPAY_DB_MONITOR_PASSWORD): its own value of at least 16 letters and digits,
+      openssl rand -hex 24.
+    quiet: true
+  no_log: true
+  when: postupay_monitoring_enabled | bool
+
 # A release built for another architecture pulls an image the host cannot run, and the failure
 # only shows as a container that never starts.
 - name: Read the architecture of the host

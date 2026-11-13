@@ -25,6 +25,8 @@
     # The two plugins built into the image (frontend/Dockerfile) run before everything else.
     order coraza_waf first
     order rate_limit after coraza_waf
+    # Request counts and durations by status, method and handler (never by URL), served on :9180.
+    metrics
 }
 
 {$SITE_ADDRESS} {
@@ -121,4 +123,10 @@
 # This loopback-only endpoint checks the web process without depending on external DNS or certificates.
 http://127.0.0.1:8080 {
     respond /healthz "ok" 200
+}
+
+# The metrics for the monitoring on the stack's network. The port is not published (compose only
+# publishes 80 and 443), so it is not reachable from outside the host.
+http://:9180 {
+    metrics /metrics
 }

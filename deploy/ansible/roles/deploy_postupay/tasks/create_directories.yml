@@ -12,3 +12,12 @@
     - { path: "{{ postupay_etc }}", owner: root }
     - { path: "{{ postupay_state }}", owner: root }
     - { path: "{{ postupay_backup_dir }}", owner: "{{ postupay_user }}" }
+
+# Written by the backup as the service user, read by the monitoring's node_exporter: nothing secret.
+- name: Create the directory of the backup's metrics
+  ansible.builtin.file:
+    path: "{{ postupay_metrics_dir }}"
+    state: directory
+    owner: "{{ postupay_user }}"
+    group: "{{ postupay_user }}"
+    mode: "0755"

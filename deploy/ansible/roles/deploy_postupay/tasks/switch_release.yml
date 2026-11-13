@@ -39,6 +39,7 @@
     # PostgreSQL reads POSTGRES_PASSWORD only when it creates the cluster, and postupay_reader is
     # created by the first data release: a password changed in the vault would otherwise never
     # reach the database. Set from db.env inside the container; nothing passes through Ansible.
+    # postupay_monitor is created here, with the monitoring.
     - name: Give the database roles the passwords from the vault
       ansible.builtin.command:
         argv:
@@ -51,10 +52,18 @@
           - |
             psql -X -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
               -v owner="$POSTGRES_USER" -v owner_pw="$POSTGRES_PASSWORD" \
-              -v reader_pw="$POSTGRES_READER_PASSWORD" <<'SQL'
+              -v reader_pw="$POSTGRES_READER_PASSWORD" \
+              -v monitor_pw="${POSTGRES_MONITOR_PASSWORD:-}" <<'SQL'
             SELECT format('ALTER ROLE %I PASSWORD %L', :'owner', :'owner_pw') \gexec
             SELECT format('ALTER ROLE postupay_reader PASSWORD %L', :'reader_pw')
               WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = 'postupay_reader') \gexec
+            -- The monitoring's role: the statistics views (pg_monitor), no table of the service.
+            SELECT 'CREATE ROLE postupay_monitor LOGIN'
+              WHERE :'monitor_pw' <> ''
+                AND NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'postupay_monitor') \gexec
+            SELECT format('ALTER ROLE postupay_monitor PASSWORD %L', :'monitor_pw')
+              WHERE :'monitor_pw' <> '' \gexec
+            SELECT 'GRANT pg_monitor TO postupay_monitor' WHERE :'monitor_pw' <> '' \gexec
             SQL
       changed_when: false
 
