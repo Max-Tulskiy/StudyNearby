@@ -3,3 +3,4 @@
 100001	IGNORE	(Unexpected Content-Type) unknown paths answer index.html on purpose: the SPA routes in the browser
 10055	WARN	(CSP) style-src keeps unsafe-inline: the interface sets styles through style attributes
 90004	WARN	(Cross-Origin-Embedder-Policy) not set: Yandex map tiles come without CORP headers
+40026	IGNORE	(DOM XSS, active) not run on the API scan: it drives a browser inside ZAP, which crashes the scan, and the API answers JSON; the baseline scan covers the pages
