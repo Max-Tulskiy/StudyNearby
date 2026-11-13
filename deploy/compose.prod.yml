@@ -34,6 +34,13 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    # Docker keeps container output on the host: bounded and rotated, so it is neither kept long
+    # nor able to fill the disk.
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
     healthcheck:
       test:
         - CMD
@@ -71,6 +78,12 @@ services:
       - /tmp
     sysctls:
       net.ipv4.ip_unprivileged_port_start: 0
+    # As the API: bounded and rotated.
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 30s
