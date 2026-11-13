@@ -5,5 +5,6 @@
 set -euo pipefail
 export POSTUPAY_ETC={{ postupay_etc }}
 exec docker compose -p {{ postupay_compose_project }} -f {{ postupay_etc }}/compose.yml \
+  -f {{ postupay_etc }}/compose.logging.yml \
   --env-file {{ postupay_etc }}/site.env --env-file {{ postupay_etc }}/db.env \
   --env-file {{ postupay_state }}/release.env --env-file {{ postupay_state }}/state.env "$@"

@@ -14,6 +14,9 @@
 - name: Turn on automatic security updates
   ansible.builtin.import_tasks: configure_updates.yml
 
+- name: Keep the journal for 7 days
+  ansible.builtin.import_tasks: configure_journald.yml
+
 - name: Open only SSH and the web ports
   ansible.builtin.import_tasks: configure_firewall.yml
 

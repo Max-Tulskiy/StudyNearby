@@ -22,3 +22,7 @@ postupay_firewall_ports:
 # Ubuntu releases these tasks were tested on; another release stops at validate_inputs.
 postupay_supported_releases: ["24.04", "26.04"]
 postupay_supported_architectures: [x86_64, aarch64]
+
+# How long the journal keeps everything, the containers' logs included, and the most disk it takes.
+postupay_journal_retention: 7day
+postupay_journal_max_use: 2G

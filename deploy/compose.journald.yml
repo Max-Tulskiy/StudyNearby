@@ -1,0 +1,17 @@
+# On the server only (deploy_postupay writes it next to compose.yml, postupay-compose adds it):
+# the containers log into the host's journal, which keeps 7 days (prepare_postupay_host,
+# configure_journald.yml) for every service alike, and which the monitoring reads without the
+# Docker socket. `docker logs` and `postupay-compose logs` still work. Locally and on the scan stack
+# the logs stay with Docker's local driver (compose.prod.yml): Docker Desktop has no journal.
+x-journald: &journald
+  driver: journald
+  options:
+    tag: "{{.Name}}" # the container name, postupay-api-1: SYSLOG_IDENTIFIER in the journal
+
+services:
+  db:
+    logging: *journald
+  api:
+    logging: *journald
+  web:
+    logging: *journald

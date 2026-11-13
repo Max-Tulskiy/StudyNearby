@@ -7,6 +7,7 @@ postupay_user: postupay
 
 # Configuration and secrets, written by these tasks; the containers mount them from here.
 #   compose.yml   the stack (deploy/compose.prod.yml)
+#   compose.logging.yml   its containers' logs into the host's journal (deploy/compose.journald.yml)
 #   Caddyfile     the web server (deploy/Caddyfile), mounted read-only into the web container
 #   waf/          the WAF's exceptions to the Core Rule Set (deploy/waf), mounted the same way
 #   site.env      the domain, the WAF mode, the rate limits
@@ -31,6 +32,7 @@ postupay_keep_databases: 2
 # and the security scans, so all three run the same stack.
 postupay_repo_root: "{{ playbook_dir }}/../../.."
 postupay_compose_file: "{{ postupay_repo_root }}/deploy/compose.prod.yml"
+postupay_compose_logging_file: "{{ postupay_repo_root }}/deploy/compose.journald.yml" # the server only
 postupay_caddyfile: "{{ postupay_repo_root }}/deploy/Caddyfile"
 postupay_waf_dir: "{{ postupay_repo_root }}/deploy/waf"
 

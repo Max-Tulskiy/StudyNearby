@@ -1,0 +1,24 @@
+---
+# The host's journal keeps a week: the containers write into it on the server (compose.journald.yml),
+# so their logs, the request log with client addresses among them, are gone after 7 days, and the
+# journal never takes more than its share of the disk.
+- name: Create the journal's drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Keep the journal for 7 days
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/postupay.conf
+    content: |
+      [Journal]
+      Storage=persistent
+      MaxRetentionSec={{ postupay_journal_retention }}
+      SystemMaxUse={{ postupay_journal_max_use }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart journald

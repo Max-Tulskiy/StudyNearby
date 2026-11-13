@@ -11,6 +11,16 @@
     group: "{{ postupay_user }}"
     mode: "0640"
 
+# The containers' logs into the host's journal (kept 7 days by prepare_postupay_host);
+# postupay-compose adds this file after compose.yml.
+- name: Write the stack's logging
+  ansible.builtin.copy:
+    src: "{{ postupay_compose_logging_file }}"
+    dest: "{{ postupay_etc }}/compose.logging.yml"
+    owner: root
+    group: "{{ postupay_user }}"
+    mode: "0640"
+
 # 0644: Caddy runs as uid 10001 in its container, outside the service group, and reads the file
 # through the bind mount (the closed directory around it is not checked there). It holds no secret.
 - name: Write the web server configuration
