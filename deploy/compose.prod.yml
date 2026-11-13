@@ -57,6 +57,10 @@ services:
       - ${POSTUPAY_ETC:-/etc/postupay}/web.env
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS to the public domain or localhost}
+      # DetectionOnly logs what the WAF would block; On blocks it (deploy/Caddyfile).
+      WAF_MODE: ${WAF_MODE:-DetectionOnly}
+      RATE_LIMIT_API: ${RATE_LIMIT_API:-600}
+      RATE_LIMIT_NEAREST: ${RATE_LIMIT_NEAREST:-30}
     depends_on:
       api:
         condition: service_healthy
@@ -68,10 +72,13 @@ services:
     volumes:
       # Overrides the copy in the image, so the configuration lives with the rest in POSTUPAY_ETC.
       - ${POSTUPAY_ETC:-/etc/postupay}/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The WAF's exceptions to the Core Rule Set, with the configuration too (deploy/waf).
+      - ${POSTUPAY_ETC:-/etc/postupay}/waf:/etc/caddy/waf:ro
       - caddy-data:/data
       - caddy-config:/config
     restart: unless-stopped
-    mem_limit: 128m
+    # The WAF holds the Core Rule Set in memory.
+    mem_limit: 256m
     security_opt: [no-new-privileges:true]
     read_only: true
     tmpfs:

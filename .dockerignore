@@ -4,6 +4,8 @@
 !deploy
 !deploy/Caddyfile
 !deploy/config.js.tmpl
+!deploy/waf
+!deploy/waf/**
 frontend/.env*
 frontend/**/.env*
 frontend/node_modules

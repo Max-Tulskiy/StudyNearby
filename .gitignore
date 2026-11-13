@@ -3,6 +3,7 @@ node_modules/
 .env
 deploy/local-etc/*.env
 deploy/local-etc/Caddyfile
+deploy/local-etc/waf/
 .venv/
 __pycache__/
 *.pyc

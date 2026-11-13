@@ -8,7 +8,8 @@ postupay_user: postupay
 # Configuration and secrets, written by these tasks; the containers mount them from here.
 #   compose.yml   the stack (deploy/compose.prod.yml)
 #   Caddyfile     the web server (deploy/Caddyfile), mounted read-only into the web container
-#   site.env      the domain
+#   waf/          the WAF's exceptions to the Core Rule Set (deploy/waf), mounted the same way
+#   site.env      the domain, the WAF mode, the rate limits
 #   db.env, web.env   the secrets, from the vault (the registry token is never written to disk
 #                     by these tasks: docker login keeps it in root's ~/.docker/config.json)
 postupay_etc: /etc/postupay
@@ -31,6 +32,7 @@ postupay_keep_databases: 2
 postupay_repo_root: "{{ playbook_dir }}/../../.."
 postupay_compose_file: "{{ postupay_repo_root }}/deploy/compose.prod.yml"
 postupay_caddyfile: "{{ postupay_repo_root }}/deploy/Caddyfile"
+postupay_waf_dir: "{{ postupay_repo_root }}/deploy/waf"
 
 # The verified manifests, read from the first play of each playbook (playbooks/tasks/
 # verify_manifest.yml) — never from the server.

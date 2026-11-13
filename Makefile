@@ -54,6 +54,8 @@ prod-up:
 	done
 	@[ -f deploy/local-etc/state.env ] || echo POSTUPAY_DB=postupay > deploy/local-etc/state.env
 	install -m 644 deploy/Caddyfile deploy/local-etc/Caddyfile
+	install -d -m 755 deploy/local-etc/waf
+	install -m 644 deploy/waf/*.conf deploy/local-etc/waf/
 	docker build -t postupay-db:local db
 	docker build -t postupay-api:local backend
 	docker build -f frontend/Dockerfile -t postupay-web:local .
@@ -118,8 +120,8 @@ security:
 security-dynamic:
 	scripts/security/stack.sh up
 	scripts/security/dast.sh; dast=$$?; scripts/security/fuzz-api.sh; fuzz=$$?; \
-		scripts/security/privacy-logs.sh; logs=$$?; \
-		scripts/security/stack.sh down; exit $$((dast || fuzz || logs))
+		scripts/security/waf.sh; waf=$$?; scripts/security/privacy-logs.sh; logs=$$?; \
+		scripts/security/stack.sh down; exit $$((dast || fuzz || waf || logs))
 
 # Property-based fuzzing at nightly depth (the normal depth runs with every `make check`).
 fuzz:

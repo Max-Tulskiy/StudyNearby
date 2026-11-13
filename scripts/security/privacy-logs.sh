@@ -2,8 +2,9 @@
 # The web server's logs never hold the coordinates of the nearest-city query, which locate a student
 # (SEC-001, SEC-004); the client address and the rest of the request may stay (the owner's decision
 # of 2026-11-13: the logs show who sends what, kept 7 days). Against the scan stack (stack.sh up):
-# a request with synthetic coordinates while the API answers (the access log) and one while the
-# API is stopped, so the proxy fails and the error log writes about it.
+# a request with synthetic coordinates while the API answers (the access log), one that also
+# carries a script (the WAF, which writes the URI into its messages, must leave that endpoint
+# alone), and one while the API is stopped, so the proxy fails and the error log writes about it.
 # Either coordinate anywhere in the web logs is a finding. The access and error lines must be
 # there, with the requester's address, or the check proved nothing.
 set -euo pipefail
@@ -45,6 +46,8 @@ leaks() {
   since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   sleep 1 # docker logs --since has one-second steps: nothing earlier than this check
   up="$(request)"
+  # A script in the query: inspected, the WAF would write the URI into its message.
+  request '&x=%3Cscript%3Ealert(1)%3C/script%3E' >/dev/null
   docker stop "$API" >/dev/null
   down="$(request)" || status=$?
   docker start "$API" >/dev/null

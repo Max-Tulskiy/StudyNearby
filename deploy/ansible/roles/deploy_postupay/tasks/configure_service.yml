@@ -1,8 +1,8 @@
 ---
 # Everything in /etc/postupay is root's and readable by the service group only. A changed env file
 # or compose file takes effect on the next `up` in switch_release.yml (compose recreates a container
-# whose configuration changed); a changed Caddyfile does not, as compose cannot see into a
-# bind-mounted file, so switch_release.yml restarts the web server when it changed.
+# whose configuration changed); a changed Caddyfile or WAF file does not, as compose cannot see
+# into a bind mount, so switch_release.yml restarts the web server when either changed.
 - name: Write the stack
   ansible.builtin.copy:
     src: "{{ postupay_compose_file }}"
@@ -22,7 +22,19 @@
     mode: "0644"
   register: postupay_caddyfile_written
 
-- name: Write the site address
+# The WAF's exceptions to the Core Rule Set, mounted as a folder next to the Caddyfile; readable
+# by Caddy's uid for the same reason.
+- name: Write the WAF configuration
+  ansible.builtin.copy:
+    src: "{{ postupay_waf_dir }}/"
+    dest: "{{ postupay_etc }}/waf/"
+    owner: root
+    group: "{{ postupay_user }}"
+    mode: "0644"
+    directory_mode: "0755"
+  register: postupay_waf_written
+
+- name: Write the site settings
   ansible.builtin.template:
     src: site.env.j2
     dest: "{{ postupay_etc }}/site.env"

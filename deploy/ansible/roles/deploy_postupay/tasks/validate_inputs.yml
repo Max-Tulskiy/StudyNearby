@@ -5,8 +5,12 @@
       - (postupay_site_address | default('') | string) | length > 0
       - "'CHANGE_ME' not in postupay_site_address"
       - (postupay_registry | default('') | string) | length > 0
+      - postupay_waf_mode in ['DetectionOnly', 'On']
+      - postupay_rate_limit_api | int > 0
+      - postupay_rate_limit_nearest | int > 0
     fail_msg: >-
-      Set postupay_site_address (the domain) and postupay_registry in
+      Set postupay_site_address (the domain), postupay_registry, postupay_waf_mode
+      (DetectionOnly or On) and the two positive rate limits in
       inventory/<env>/group_vars/postupay_vms.yml.
     quiet: true
 

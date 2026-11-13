@@ -12,6 +12,9 @@ export COMPOSE_PROJECT_NAME=postupay-scan
 export POSTUPAY_ETC="$ROOT/.security-stack"
 export SITE_ADDRESS="http://web" # plain HTTP inside the network: the scanners reach it as "web"
 export HTTP_PORT=18080 HTTPS_PORT=18443
+# The scanners send thousands of requests from one address: the API's rate limit would answer them
+# with 429 and hide the application from DAST. The nearest-city limit stays, for waf.sh to test.
+export RATE_LIMIT_API="${RATE_LIMIT_API:-1000000}"
 export DB_IMAGE=postupay-db:scan API_IMAGE=postupay-api:scan WEB_IMAGE=postupay-web:scan
 compose=(docker compose -f deploy/compose.prod.yml --env-file "$POSTUPAY_ETC/db.env"
   --env-file "$POSTUPAY_ETC/state.env")
@@ -32,6 +35,8 @@ case "${1:-}" in
     )
     # Mounted into the web container, which reads it as another user: not secret, world-readable.
     install -m 644 deploy/Caddyfile "$POSTUPAY_ETC/Caddyfile"
+    install -d -m 755 "$POSTUPAY_ETC/waf"
+    install -m 644 deploy/waf/*.conf "$POSTUPAY_ETC/waf/"
     docker build -q -t "$DB_IMAGE" db >/dev/null
     docker build -q -t "$API_IMAGE" backend >/dev/null
     docker build -q -f frontend/Dockerfile -t "$WEB_IMAGE" . >/dev/null
@@ -66,8 +71,14 @@ SQL
     "${compose[@]}" down -v --remove-orphans
     rm -f "$POSTUPAY_ETC"/*.env
     ;;
+  waf-mode)
+    # The stack starts with the WAF in DetectionOnly, so DAST and fuzzing see every answer and
+    # the logs show what would be blocked; waf.sh switches it to On to check the blocking.
+    export WAF_MODE="${2:?usage: $0 waf-mode DetectionOnly|On}"
+    "${compose[@]}" up -d --wait web
+    ;;
   *)
-    echo "usage: $0 up|down" >&2
+    echo "usage: $0 up|down|waf-mode MODE" >&2
     exit 2
     ;;
 esac

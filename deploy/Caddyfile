@@ -22,6 +22,9 @@
         output stderr
         import log_filter
     }
+    # The two plugins built into the image (frontend/Dockerfile) run before everything else.
+    order coraza_waf first
+    order rate_limit after coraza_waf
 }
 
 {$SITE_ADDRESS} {
@@ -44,6 +47,51 @@
     log {
         output stderr
         import log_filter
+    }
+
+    # The WAF: Coraza with the OWASP Core Rule Set at paranoia level 1. WAF_MODE is DetectionOnly
+    # (log what would be blocked) until the exceptions in /etc/caddy/waf/exclusions.conf are
+    # settled, then On. The audit log is off: it would keep whole requests.
+    # Not inspected: the built files, and the nearest-city lookup. A matched rule is logged with the
+    # request URI inside the message text, which the log filter cannot reach, so the coordinates
+    # would end up in the log; that endpoint takes two numbers the API validates, and stays under
+    # the rate limit below.
+    @waf not path /assets/* /config.js /api/cities/nearest
+    coraza_waf @waf {
+        load_owasp_crs
+        directives `
+            Include @coraza.conf-recommended
+            Include @crs-setup.conf.example
+            Include @owasp_crs/*.conf
+            SecRuleEngine {$WAF_MODE:DetectionOnly}
+            SecAuditEngine Off
+            # The engine's own debug log only for errors: at its default level it writes warnings
+            # about rule variables on every inspected request. Rule matches are logged regardless.
+            SecDebugLogLevel 1
+            SecResponseBodyAccess Off
+            Include /etc/caddy/waf/exclusions.conf
+        `
+    }
+
+    # Requests per client address and minute: the API is the whole catalogue, and the nearest-city
+    # lookup is one call per visit. Over the limit the answer is 429 with Retry-After.
+    rate_limit {
+        zone api {
+            match {
+                path /api/*
+            }
+            key {remote_host}
+            events {$RATE_LIMIT_API:600}
+            window 1m
+        }
+        zone nearest {
+            match {
+                path /api/cities/nearest
+            }
+            key {remote_host}
+            events {$RATE_LIMIT_NEAREST:30}
+            window 1m
+        }
     }
 
     handle /api/* {

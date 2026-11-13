@@ -14,6 +14,14 @@ postupay_site_address: postupay.internal
 # A local registry reached through an SSH tunnel (docs/deploy.md, "Test environment"), or GHCR.
 postupay_registry: localhost:5000
 
+# ── WAF and rate limits (deploy/Caddyfile) ────────────────────────────────────────────────────────
+# DetectionOnly logs what the Core Rule Set would block; On blocks it. Switch to On once a week of
+# DetectionOnly shows no false positives that deploy/waf/exclusions.conf does not cover.
+postupay_waf_mode: DetectionOnly
+# Requests per client address and minute; over them the answer is 429.
+postupay_rate_limit_api: 600
+postupay_rate_limit_nearest: 30
+
 # ── Secrets: vault first, then the environment, else empty (validate_inputs stops the run) ──────
 postupay_db_password: >-
   {{ vault_postupay_db_password

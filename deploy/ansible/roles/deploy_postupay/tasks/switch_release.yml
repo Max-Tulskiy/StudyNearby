@@ -68,7 +68,7 @@
     - name: Restart the web server on its new configuration  # noqa: no-handler
       ansible.builtin.command: "{{ postupay_bin }}/postupay-compose restart web"
       changed_when: true
-      when: postupay_caddyfile_written is changed
+      when: postupay_caddyfile_written is changed or postupay_waf_written is changed
 
     - name: Check that the site and the API answer
       ansible.builtin.command: >-
