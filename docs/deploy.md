@@ -38,9 +38,11 @@ make update-data  ─ checks the signature, then over SSH ───────�
   database and the new one is dropped. The current and the previous database stay.
 - **The API can only read.** It connects as `postupay_reader`, which has `SELECT` and nothing
   else.
-- **No log keeps where a student is.** There are no access logs; Caddy's error log keeps the path
-  of a failed request without its query, client address or headers, and container output is
-  capped at 30 MB per service. `make security-dynamic` checks it by making the proxy fail.
+- **The logs show who sends what, never where a student is.** Caddy logs every request with the
+  client address, path and query, but drops the nearest-city coordinates (`lat`, `lon`), cookies
+  and credentials; the error log goes through the same filter. On the server the containers log
+  into the host's journal, which keeps 7 days and at most 2 GB (`journalctl -t postupay-web-1`).
+  `make security-dynamic` checks that no coordinate reaches the log, also when the proxy fails.
 - **Configuration lives in `/etc`, secrets in the vault.** Ansible writes the stack, the Caddyfile
   and the env files into `/etc/postupay` (root's, readable by the `postupay` group only) and the
   containers mount them from there. The secrets come from the environment's Ansible Vault and are
@@ -52,13 +54,18 @@ make update-data  ─ checks the signature, then over SSH ───────�
 |---|---|---|
 | `/etc/postupay/compose.yml` | the stack (`deploy/compose.prod.yml`) | every deploy and update |
 | `/etc/postupay/Caddyfile` | the web server (`deploy/Caddyfile`), mounted read-only into `web` | every deploy and update |
-| `/etc/postupay/site.env` | the domain | every deploy and update |
+| `/etc/postupay/compose.logging.yml` | the containers' logs into the host's journal (`deploy/compose.journald.yml`) | every deploy and update |
+| `/etc/postupay/waf/` | the WAF's exceptions to the Core Rule Set (`deploy/waf/`), mounted read-only into `web` | every deploy and update |
+| `/etc/postupay/site.env` | the domain, the WAF mode, the rate limits | every deploy and update |
 | `/etc/postupay/db.env`, `web.env` | the database passwords, the map key (from the vault) | every deploy and update |
 | `/var/lib/postupay/release.env` | the image digests running now | code updates |
 | `/var/lib/postupay/state.env` | the database the API reads | data updates |
 | `/usr/local/sbin/postupay-compose` | `docker compose` with all of the above | every deploy and update |
 | `/usr/local/sbin/postupay-smoke`, `postupay-backup` | the health check, the dump | every deploy and update |
 | `/var/backups/postupay/` | daily dumps (03:30), kept 7 days | `postupay-backup.timer` |
+| `/var/lib/postupay/metrics/backup.prom` | when the last dump succeeded, for the monitoring | `postupay-backup.timer` |
+| `/etc/postupay/monitoring/` | the monitoring: its stack, scrape targets, alerts, Grafana's dashboards, its secrets | every deploy, `make monitoring` |
+| `/usr/local/sbin/postupay-monitoring-compose` | `docker compose` for the monitoring | every deploy, `make monitoring` |
 
 The registry token is not written to a file by Ansible: `docker login` keeps it in root's
 `~/.docker/config.json`. Change files in `/etc/postupay` through the repository or the vault, never
@@ -69,6 +76,43 @@ sudo postupay-compose ps
 sudo postupay-compose logs --tail 100 api
 sudo postupay-smoke
 ```
+
+## Monitoring
+
+On the same server, as its own compose project `postupay-monitoring`
+(`roles/deploy_postupay_monitoring`; off with `postupay_monitoring_enabled: false`). Metrics and
+logs are kept 7 days; the stack takes about 0.5 GB of memory.
+
+- **Metrics** (VictoriaMetrics, every 30 s): the host (node_exporter), every container (cAdvisor),
+  PostgreSQL (postgres_exporter as `postupay_monitor`, which has `pg_monitor` only), Caddy (`:9180`,
+  not published), the API (`/metrics`, outside `/api`, so Caddy never serves it; by route template,
+  never by URL), the backup's age and the data's, and the site probed from outside through Caddy
+  and TLS (blackbox_exporter).
+- **Logs** (Loki, through Vector from the host's journal): the application's containers, with
+  Caddy's access, error and WAF lines; sshd; the firewall's blocked packets. The client address and
+  path are in the line, not in a label; the nearest-city coordinates never reach a log.
+- **Alerts** (vmalert and Loki's ruler, then Alertmanager) go to one Telegram chat: the site or a
+  container down, 5xx from the API, a slow API, a full disk or memory, a missing backup, an
+  expiring certificate, waves of WAF matches, rate-limited requests or SSH attempts. Without a bot
+  in the vault they are only seen in Grafana.
+- **Grafana** listens on the server's loopback only: `ssh -L 3000:127.0.0.1:3000 <server>`, then
+  http://127.0.0.1:3000 as `admin` with `vault_postupay_grafana_admin_password`. The dashboards
+  (folder «Поступай рядом»: server, containers, application, PostgreSQL, security) come from the
+  repository and are read-only there.
+
+```bash
+sudo postupay-monitoring-compose ps
+journalctl -t postupay-web-1 --since -1h      # the container logs, also without the monitoring
+make monitoring ENV=prod                      # after changing alerts or dashboards
+```
+
+A Telegram bot: create it with @BotFather, send it a message from the chat (a group works too),
+read `chat.id` at `https://api.telegram.org/bot<token>/getUpdates`, then put both into the vault
+(`make vault ENV=prod`) and run `make monitoring ENV=prod`.
+
+A vault made before the monitoring lacks its two passwords, and the deploy stops naming them: add
+`vault_postupay_db_monitor_password` and `vault_postupay_grafana_admin_password`, each
+`openssl rand -hex 24`, with `make vault ENV=prod`.
 
 ## Once
 
@@ -87,14 +131,15 @@ sudo postupay-smoke
      to the domain;
    - `make vault ENV=prod`: creates `deploy/ansible/.vault_pass.prod` and the encrypted
      `inventory/prod/vault.yml` with new database passwords, then opens it: set the map key
-     (restricted to the domain in the Yandex developer console) and the read-only GHCR token.
+     (restricted to the domain in the Yandex developer console), the read-only GHCR token and,
+     for the alerts, the Telegram bot (see Monitoring).
      Both files are gitignored: back them up outside the repository. Instead of the vault, the
      secrets can come from `POSTUPAY_*` environment variables (listed in
      `inventory/vault.yml.example`).
 5. `make release VERSION=v1.0.0` (on an arm64 server: `PLATFORMS=linux/arm64`), then
    `make deploy ENV=prod`: Docker, the `postupay` user, the firewall (22, 80, 443 only), automatic
-   security updates, SSH by key only, the configuration, the release, the daily backup. Safe to run
-   again; it changes only what drifted.
+   security updates, SSH by key only, the configuration, the release, the daily backup, the
+   monitoring. Safe to run again; it changes only what drifted.
 6. `cd ../Harvester && make release-data`, then `make update-data ENV=prod`.
 
 ## Every release
@@ -115,9 +160,9 @@ stops the release before anything is signed.
 - **A changed secret:** `make vault ENV=prod`, then `make update ENV=prod`.
 - **Back to an earlier code release:** deploy its manifest again,
   `make update ENV=prod ANSIBLE_ARGS='-e postupay_release_manifest=/path/to/release.json'`.
-- **Removing the service:** `make rollback ENV=prod` removes the stack, its configuration with the
-  secrets, the commands, the timer and the service user. The databases, the pointer to the
-  current one and the backups stay, so `make deploy` comes back on the same data;
+- **Removing the service:** `make rollback ENV=prod` removes the monitoring, the stack, its
+  configuration with the secrets, the commands, the timer and the service user. The databases,
+  the pointer to the current one, the backups and the monitoring's history stay, so `make deploy` comes back on the same data;
   `-e postupay_remove_data=true` removes them too. The firewall and the SSH settings always stay.
 
 ## Test environment

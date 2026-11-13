@@ -9,7 +9,8 @@ Makefile in the repository root: it picks the environment's inventory and vault.
 | `playbooks/deploy_postupay.yaml` | `deploy` | the host and the whole service; safe to repeat |
 | `playbooks/update_postupay.yaml` | `update` | a new code release (and the current configuration and secrets); rolls back on failure |
 | `playbooks/update_postupay_data.yaml` | `update-data` | a new data release; goes back to the previous database on failure |
-| `playbooks/rollback_postupay.yaml` | `rollback` | removes the service; the data stays unless `-e postupay_remove_data=true` |
+| `playbooks/deploy_postupay_monitoring.yaml` | `monitoring` | the monitoring alone (`deploy` includes it) |
+| `playbooks/rollback_postupay.yaml` | `rollback` | removes the service and its monitoring; the data stays unless `-e postupay_remove_data=true` |
 
 Every playbook takes `ENV=prod` (the default) or `ENV=test`, and `ANSIBLE_ARGS` for anything
 more (`-K`, `-e name=value`).
@@ -26,6 +27,7 @@ more (`-K`, `-e name=value`).
 | `playbooks/vars/controller.yml` | where the manifests and the public keys are on this computer |
 | `roles/prepare_postupay_host/` | Docker from Ubuntu's archive, the service user, ufw, automatic security updates, SSH by key only |
 | `roles/deploy_postupay/` | `/etc/postupay`, the commands, the release switch, the backup; `tasks_from: update`, `update_data`, `rollback` |
+| `roles/deploy_postupay_monitoring/` | metrics, logs, alerts to Telegram and Grafana for one server (`docs/deploy.md`, Monitoring); `tasks_from: rollback` |
 
 Each role starts with `validate_inputs.yml`, which stops the run and says what to set before
 anything changes on the server.
