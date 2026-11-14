@@ -1,3 +1,5 @@
+English · [Русский](development.ru.md)
+
 # Development guide
 
 ## Layout
@@ -5,7 +7,7 @@
 | Path | What |
 |---|---|
 | `backend/` | API (FastAPI); reads the database, does not create it |
-| `frontend/` | web application (React, TypeScript, Vite, Tailwind) |
+| `frontend/` | web application (React, TypeScript, Vite) |
 | `db/` | PostgreSQL 16 + PostGIS image |
 | `docker-compose.yml` | local environment: `db`, `api`, `frontend` |
 | `deploy/compose.prod.yml` | image-only production stack and local production smoke test |
@@ -72,7 +74,7 @@ export TEST_DATABASE_URL="postgresql+psycopg://postupay:<password>@127.0.0.1:543
 
 - **Design source.** The screens come from the Claude Design export kept in `design/mockups/`
   (open `Main.dc.html` for the clickable prototype; `DesignSystem.dc.html` is the style sheet
-  of components). Its stylesheet was ported to `frontend/src/styles/ds.css`, app layout lives in
+  of components; the mock-up sources are in `design/mockups/sources/`). Its stylesheet was ported to `frontend/src/styles/ds.css`, app layout lives in
   `frontend/src/styles/layout.css`. There is no Tailwind.
 - **Catalog data.** Screens request `/api` endpoints through `frontend/src/data/api.ts`; the Vite dev server proxies them to the backend. Reference regions and the saved city load before routes render. Admission chance and student scores remain in the browser.
 - **Tests.** Unit and browser tests mock the catalog API with contract-shaped data in `frontend/src/test/fixtures/`. The fixture institutions retain their real names and coordinates, while scores, places, and prices are invented. Tests do not need a running backend.

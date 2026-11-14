@@ -1,3 +1,5 @@
+English · [Русский](deploy.ru.md)
+
 # Deployment
 
 The server runs the production stack (`deploy/compose.prod.yml`): PostgreSQL with PostGIS, the

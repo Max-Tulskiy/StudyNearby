@@ -1,3 +1,5 @@
+English · [Русский](traceability.ru.md)
+
 # Traceability: requirements brief → OpenSpec changes
 
 Source: [requirements-brief.md](requirements-brief.md). Each row maps a requirement to the change and capability that specifies it. Changes marked "Harvester" live in the separate project that prepares the database (`../Harvester/openspec/changes/`).

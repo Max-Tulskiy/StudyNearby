@@ -1,3 +1,5 @@
+English · [Русский](README.ru.md)
+
 # Ansible
 
 Deploys and updates «Поступай рядом» on an Ubuntu 24.04/26.04 server (x86_64 or arm64). The
@@ -25,7 +27,7 @@ more (`-K`, `-e name=value`).
 | `.vault_pass.<env>` | the vault's password (gitignored) |
 | `playbooks/tasks/` | checking a signed manifest on this computer; loading the vault |
 | `playbooks/vars/controller.yml` | where the manifests and the public keys are on this computer |
-| `roles/prepare_postupay_host/` | Docker from Ubuntu's archive, the service user, ufw, automatic security updates, SSH by key only |
+| `roles/prepare_postupay_host/` | Docker from Ubuntu's archive, the service user, ufw, automatic security updates, SSH by key only, the journal kept 7 days |
 | `roles/deploy_postupay/` | `/etc/postupay`, the commands, the release switch, the backup; `tasks_from: update`, `update_data`, `rollback` |
 | `roles/deploy_postupay_monitoring/` | metrics, logs, alerts to Telegram and Grafana for one server (`docs/deploy.md`, Monitoring); `tasks_from: rollback` |
 

@@ -1,8 +1,13 @@
+English · [Русский](README.ru.md)
+
 # «Поступай рядом» (working title)
 
-Web service that helps Russian school students (grades 8-11) choose a university or college, showing institutions near their home first and estimating their chance of admission from previous years' passing scores. No personal data is stored on the server.
+Web service that helps Russian school students (grades 8-11) choose a university or college, showing institutions near their home first and estimating their chance of admission from previous years' passing scores. There are no accounts: the student's profile and scores stay in the browser, and the server keeps only a 7-day request log without the student's location.
 
 The project follows spec-driven development with [OpenSpec](https://github.com/Fission-AI/OpenSpec).
+
+The documentation is in English; each document has a Russian translation next to it (`*.ru.md`).
+When they differ, the English one is the reference.
 
 ## Quick start
 

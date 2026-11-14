@@ -1,3 +1,5 @@
+English · [Русский](catalog-api.ru.md)
+
 # Catalog API
 
 The screens read the database through these endpoints (change `add-institution-catalog`). The
