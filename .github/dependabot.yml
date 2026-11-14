@@ -23,6 +23,13 @@ updates:
     directories: [/backend, /frontend, /db]
     schedule:
       interval: weekly
+    ignore:
+      # A PostgreSQL major is a migration, not a bump: the data directory has to be upgraded,
+      # PostGIS installed for the new version (db/Dockerfile), the volume mount moves in 18+ and
+      # CI's database image changes with it. Done on purpose, not from a pull request; 16 is
+      # supported until November 2028. Minor releases still come.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
     groups:
       images:
         update-types: [minor, patch]
