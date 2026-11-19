@@ -1,0 +1,84 @@
+# ZAP automation plan: an active scan of the site's pages, run by scripts/security/dast.sh. The
+# API has its own active scan (OpenAPI) and the pages a passive one (baseline); this one attacks
+# what the browser does with the URL: DOM-based XSS (40026, a real browser loads each page with
+# the payload in the query and the fragment) and redirects to another site (20019). Only these two
+# rules run, so the scan stays short. A finding of Medium or above fails it (exit 1), Low warns (2).
+env:
+  contexts:
+    - name: site
+      urls: ["http://web/"]
+      includePaths: ["http://web/.*"]
+      # The API is scanned on its own; the built files and the map's configuration take no input.
+      excludePaths:
+        - "http://web/api/.*"
+        - "http://web/assets/.*"
+        - "http://web/config\\.js.*"
+        - "http://web/theme\\.js.*"
+        - "http://web/registerSW\\.js.*"
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  # The passive rules are the baseline scan's, with the accepted alerts of rules.tsv; here they would
+  # report the same headers again, unfiltered, and race the exit status below.
+  - type: passiveScan-config
+    parameters:
+      disableAllRules: true
+
+  # The pages that read the URL, with their parameters, so the scan knows what to inject into.
+  - type: requestor
+    requests:
+      - url: "http://web/"
+      - url: "http://web/city?next=/search"
+      - url: "http://web/city?edit=1"
+      - url: "http://web/search?q=test&scope=all&type=college"
+      - url: "http://web/map?q=test&scope=all"
+      - url: "http://web/privacy"
+
+  # The rest of the routes, found by clicking through the app in a browser.
+  - type: spiderAjax
+    parameters:
+      context: site
+      browserId: firefox-headless
+      maxDuration: 3
+      numberOfBrowsers: 1
+
+  - type: activeScan
+    parameters:
+      context: site
+      maxScanDurationInMins: 20
+      threadPerHost: 2
+    policyDefinition:
+      defaultStrength: medium
+      defaultThreshold: "off"
+      rules:
+        - id: 40026 # Cross Site Scripting (DOM Based)
+          strength: medium
+          threshold: medium
+        - id: 20019 # External Redirect
+          strength: medium
+          threshold: low
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap-frontend.html
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-frontend.json
+
+  - type: exitStatus
+    parameters:
+      errorLevel: Medium
+      warnLevel: Low
+      okExitValue: 0
+      warnExitValue: 2
+      errorExitValue: 1
