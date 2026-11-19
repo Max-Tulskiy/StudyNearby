@@ -5,6 +5,7 @@ import { regionMap } from '../data/api'
 import { useQuery } from '@tanstack/react-query'
 import type { City } from '../data/types'
 import { institutionsWord } from '../lib/format'
+import { safeNextPath } from '../lib/nextPath'
 import { updateProfile, useProfile } from '../state/profile'
 import { Icon } from '../ui/Icon'
 import { IAlertC, ILocate, ILock, IPin, ISearch, IX } from '../ui/icons'
@@ -118,7 +119,7 @@ export function CityPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const profile = useProfile()
-  const next = params.get('next') ?? '/'
+  const next = safeNextPath(params.get('next'))
   const [mode, setMode] = useState<Mode>(params.get('edit') && profile.cityId ? 'confirm' : 'ask')
   const [candidate, setCandidate] = useState<{ city: City; approx: boolean } | undefined>(
     params.get('edit') && profile.cityId ? { city: getCity(profile.cityId)!, approx: Boolean(profile.cityApprox) } : undefined,
