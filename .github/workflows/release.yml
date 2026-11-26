@@ -1,0 +1,47 @@
+name: Publish code images
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-code-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Publish and scan x86-64 images
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+          PLATFORMS: linux/amd64
+          SECURITY_ENFORCE: ${{ vars.SECURITY_ENFORCE == 'true' }}
+        run: REGISTRY="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" scripts/release/publish.sh --unsigned
+      - name: Upload manifest for local signing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-manifest
+          path: release/release.json
+          if-no-files-found: error
+      - name: Upload container scan reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-container-reports
+          path: security-reports
+          retention-days: 14

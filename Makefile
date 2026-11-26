@@ -3,7 +3,7 @@
 UV ?= uv
 
 .PHONY: install check check-backend check-frontend e2e up down prod-up prod-data prod-down \
-	restore-db security security-dynamic fuzz release-keys release vault deploy update update-data \
+	restore-db security security-dynamic fuzz release-keys release sign-release vault deploy update update-data \
 	rollback monitoring
 
 # Ansible runs from PyPI at a fixed version through uv; nothing is installed globally.
@@ -86,6 +86,10 @@ release-keys:
 # Build, push, scan and sign a code release from a clean checkout:  make release VERSION=v1.2.3
 release:
 	VERSION=$(VERSION) scripts/release/publish.sh
+
+# Sign the release-manifest artifact from GitHub Actions, placed at release/release.json.
+sign-release:
+	scripts/release/publish.sh --sign-only
 
 # The secrets of an environment: creates its vault with new database passwords the first time,
 # then opens it in $EDITOR.  make vault ENV=prod

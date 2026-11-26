@@ -8,9 +8,9 @@ Caddy, который отдаёт сайт и проксирует `/api`. Он
 сервер скачивает образы из GHCR по digest.
 
 ```
-компьютер владельца                      GHCR                      сервер
-make release VERSION=v1.2.3  ── push ──► postupay-db/api/web
-  └ release/release.json (подписан)
+GitHub Actions / компьютер владельца    GHCR                      сервер
+GitHub Release v1.2.3       ── push ──► postupay-db/api/web
+  └ артефакт release-manifest → скачать → make sign-release
 Harvester: make release-data ── push ──► postupay-data
   └ Database-raw/release/data-release.json (подписан)
 make deploy / make update ─ проверка подписи, затем по SSH ──────► конфигурация из репозитория и
@@ -125,8 +125,10 @@ make monitoring ENV=prod                      # после изменения а
    получает для него сертификат, а по IP сайт по HTTPS не отвечает.
 2. Ключи подписи (для каждого спрашивается пароль; ключи и пароли храните в резервной копии):
    `make release-keys KIND=release`, `make release-keys KIND=data`, затем закоммитьте `deploy/keys/*.pub`.
-3. GHCR: токен с `write:packages` на этом компьютере (`docker login ghcr.io`) и отдельный токен
-   только с `read:packages` для сервера (он кладётся в vault).
+3. В настройках каждого из трёх пакетов кода в GHCR откройте **Package settings → Manage Actions access**
+   и выдайте репозиторию `StudyNearby` роль **Write**. Workflow публикует образы через `GITHUB_TOKEN`.
+   Для ручной публикации из Harvester нужен локальный токен с `write:packages`
+   (`docker login ghcr.io`), а для Vault на сервере — отдельный токен с `read:packages`.
 4. Окружение (`prod`; `test` — то же самое для тестовой машины):
    - `cp deploy/ansible/inventory/inventory.example.yaml deploy/ansible/inventory/prod/inventory.yaml`
      и укажите хост и пользователя SSH;
@@ -138,26 +140,32 @@ make monitoring ENV=prod                      # после изменения а
      алертов, бота Telegram (см. «Мониторинг»).
      Оба файла Git игнорирует: храните их копию вне репозитория. Вместо vault секреты можно
      передать переменными окружения `POSTUPAY_*` (перечислены в `inventory/vault.yml.example`).
-5. `make release VERSION=v1.0.0` (для сервера на arm64: `PLATFORMS=linux/arm64`), затем
-   `make deploy ENV=prod`: Docker, пользователь `postupay`, файрвол (только 22, 80, 443),
-   автоматические обновления безопасности, SSH только по ключу, конфигурация, релиз, ежедневный
-   бэкап, мониторинг. Можно запускать повторно: меняется только то, что разошлось.
+5. Опубликуйте и подпишите первый релиз кода по инструкции ниже, затем выполните
+   `make deploy ENV=prod`. Команда настраивает Docker, пользователя `postupay`, файрвол,
+   SSH, автоматические обновления безопасности, приложение, ежедневные бэкапы и мониторинг.
 6. `cd ../Harvester && make release-data`, затем `make update-data ENV=prod`.
 
 ## Каждый релиз
 
-```bash
-make check && make security            # те же проверки, что в CI
-git tag v1.2.3 && make release VERSION=v1.2.3
-make update ENV=prod
+Опубликуйте GitHub Release для тега вида `v1.2.3`. Workflow **Publish code images** берёт
+коммит тега, публикует `postupay-db`, `postupay-api` и `postupay-web` с этой версией и
+сканирует опубликованные образы. Сборка идёт для `linux/amd64`. Если переменная репозитория
+`SECURITY_ENFORCE=true`, исправимые находки HIGH или CRITICAL останавливают выполнение
+до выгрузки манифеста.
 
-cd ../Harvester && make release-data   # если данные изменились
-cd ../Project && make update-data ENV=prod
+Скачайте артефакт `release-manifest` из успешного запуска во вкладке Actions. Сверьте
+`version` и `commit` с релизом GitHub и положите файл в `release/release.json`.
+Подпишите и разверните релиз из корня проекта.
+
+```bash
+make sign-release
+make update ENV=prod  # на новом сервере — make deploy ENV=prod
 ```
 
-`make release` требует чистого рабочего дерева: образы собираются из коммита, который они
-называют. Он же запускает сканирование контейнеров; с `SECURITY_ENFORCE=true` исправимая
-уязвимость уровня HIGH или CRITICAL останавливает релиз до подписи.
+При обновлении каталога вручную выполните `make release-data` в `../Harvester`, затем
+`make update-data ENV=prod` из `Project`. Для локальной сборки кода выполните
+`make release VERSION=v1.2.3` из чистого рабочего дерева. Для сервера на ARM
+передайте `PLATFORMS=linux/arm64`.
 
 - **Изменился секрет:** `make vault ENV=prod`, затем `make update ENV=prod`.
 - **Вернуться к прежнему релизу кода:** разверните его манифест снова,

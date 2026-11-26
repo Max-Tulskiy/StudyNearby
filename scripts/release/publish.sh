@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# A release of the code, run by the owner (`make release VERSION=v1.2.3`): builds the three images
-# for the server, pushes them to the registry, scans them, and writes release/release.json, which
-# names every image by digest, signed with the release key. The Ansible deploy (deploy/ansible)
-# verifies that signature and deploys exactly those digests: a digest is the hash of the image, so
-# a valid release.json is enough to know what runs.
+# Build, publish and scan the three code images, and write release/release.json with their digests.
+# The owner signs it in the same run (`make release VERSION=v1.2.3`) or signs the manifest produced
+# by GitHub Actions (`make sign-release`). Ansible verifies the manifest against the public key.
 #
 # Needs: `docker login ghcr.io` (a token with write:packages), the release key made once with
 # `make release-keys`. Environment: VERSION; optional REGISTRY (default ghcr.io/max-tulskiy),
@@ -11,14 +9,39 @@
 # COSIGN_PASSWORD (asked for when not set).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+out="release"
+RELEASE_KEY="${RELEASE_KEY:-$HOME/.config/postupay/release.key}"
+COSIGN_IMAGE="ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d"
+
+require_release_key() {
+  [ -f "$RELEASE_KEY" ] || { echo "no release key at $RELEASE_KEY: run make release-keys" >&2; exit 1; }
+}
+
+sign_manifest() {
+  if [ ! -f "$out/release.json" ]; then
+    echo "missing $out/release.json: download the release-manifest artifact from GitHub Actions" >&2
+    exit 1
+  fi
+  # Cosign asks for the password when COSIGN_PASSWORD is unset.
+  local tty=()
+  [ -t 0 ] && tty=(-it)
+  docker run --rm ${tty[@]+"${tty[@]}"} -e COSIGN_PASSWORD -v "$RELEASE_KEY:/keys/release.key:ro" \
+    -v "$PWD/$out:/w" -w /w -u "$(id -u):$(id -g)" "$COSIGN_IMAGE" sign-blob --key /keys/release.key \
+    --tlog-upload=false --use-signing-config=false --yes --bundle release.json.bundle release.json
+  echo "signed $out/release.json — use make update (make deploy on a new server)"
+}
+
+case "${1:-}" in
+  "") require_release_key ;;
+  --unsigned) ;; # GitHub Actions publishes images without access to the signing key.
+  --sign-only) require_release_key; sign_manifest; exit ;;
+  *) echo "usage: $0 [--unsigned|--sign-only]" >&2; exit 2 ;;
+esac
+
 : "${VERSION:?set VERSION, e.g. v1.2.3}"
 REGISTRY="${REGISTRY:-ghcr.io/max-tulskiy}"
 PLATFORMS="${PLATFORMS:-linux/amd64}"
-RELEASE_KEY="${RELEASE_KEY:-$HOME/.config/postupay/release.key}"
-COSIGN_IMAGE="ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d"
-[ -f "$RELEASE_KEY" ] || { echo "no release key at $RELEASE_KEY: run make release-keys" >&2; exit 1; }
 [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION must look like v1.2.3" >&2; exit 1; }
-out="release"
 mkdir -p "$out"
 
 # build NAME DOCKER_BUILD_ARGS... -> prints REGISTRY/postupay-NAME@sha256:...
@@ -61,10 +84,8 @@ json.dump({"version": version, "commit": commit,
           open(path, "w"), indent=2)
 PY
 
-# The key never leaves this computer; cosign asks for its password when COSIGN_PASSWORD is unset.
-tty=()
-[ -t 0 ] && tty=(-it)
-docker run --rm ${tty[@]+"${tty[@]}"} -e COSIGN_PASSWORD -v "$RELEASE_KEY:/keys/release.key:ro" \
-  -v "$PWD/$out:/w" -w /w -u "$(id -u):$(id -g)" "$COSIGN_IMAGE" sign-blob --key /keys/release.key \
-  --tlog-upload=false --use-signing-config=false --yes --bundle release.json.bundle release.json
-echo "release $VERSION ready: $out/release.json — deploy it with: make update (make deploy on a new server)"
+if [ "${1:-}" = --unsigned ]; then
+  echo "published $VERSION; manifest ready for signing at $out/release.json"
+else
+  sign_manifest
+fi

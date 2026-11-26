@@ -8,9 +8,9 @@ computer with Ansible over SSH (`deploy/ansible/`, layout in its [README](../dep
 the server pulls the images from GHCR by digest.
 
 ```
-owner's computer                         GHCR                      server
-make release VERSION=v1.2.3  ── push ──► postupay-db/api/web
-  └ release/release.json (signed)
+GitHub Actions / owner's computer       GHCR                      server
+GitHub Release v1.2.3       ── push ──► postupay-db/api/web
+  └ release-manifest artifact → download → make sign-release
 Harvester: make release-data ── push ──► postupay-data
   └ Database-raw/release/data-release.json (signed)
 make deploy / make update ─ checks the signature, then over SSH ──► config from the repository and
@@ -124,8 +124,10 @@ A vault made before the monitoring lacks its two passwords, and the deploy stops
    certificate for it, and opened by IP the site does not answer over HTTPS.
 2. Signing keys (asks for a password for each; keep the keys and passwords backed up):
    `make release-keys KIND=release`, `make release-keys KIND=data`, then commit `deploy/keys/*.pub`.
-3. GHCR: a token with `write:packages` on this computer (`docker login ghcr.io`), and a separate
-   token with `read:packages` only for the server (it goes into the vault).
+3. For each of the three code packages in GHCR, grant `StudyNearby` the **Write** role under
+   **Package settings → Manage Actions access**. The workflow publishes with `GITHUB_TOKEN`.
+   Use a local token with `write:packages` for the manual Harvester release
+   (`docker login ghcr.io`), and a separate `read:packages` token for the server's vault.
 4. The environment (`prod`; `test` is the same for a test machine):
    - `cp deploy/ansible/inventory/inventory.example.yaml deploy/ansible/inventory/prod/inventory.yaml`
      and set the host and the SSH user;
@@ -138,26 +140,31 @@ A vault made before the monitoring lacks its two passwords, and the deploy stops
      Both files are gitignored: back them up outside the repository. Instead of the vault, the
      secrets can come from `POSTUPAY_*` environment variables (listed in
      `inventory/vault.yml.example`).
-5. `make release VERSION=v1.0.0` (on an arm64 server: `PLATFORMS=linux/arm64`), then
-   `make deploy ENV=prod`: Docker, the `postupay` user, the firewall (22, 80, 443 only), automatic
-   security updates, SSH by key only, the configuration, the release, the daily backup, the
-   monitoring. Safe to run again; it changes only what drifted.
+5. Publish and sign the first code release as described below, then run `make deploy ENV=prod`.
+   It sets up Docker, the `postupay` user, the firewall, SSH, automatic security updates,
+   the application, daily backups and monitoring.
 6. `cd ../Harvester && make release-data`, then `make update-data ENV=prod`.
 
 ## Every release
 
-```bash
-make check && make security            # the same checks as CI
-git tag v1.2.3 && make release VERSION=v1.2.3
-make update ENV=prod
+Publish a GitHub Release for a tag such as `v1.2.3`. The **Publish code images** workflow uses
+the tagged commit, pushes `postupay-db`, `postupay-api` and `postupay-web` with that version,
+and scans the published images. It builds for `linux/amd64`. With the repository variable
+`SECURITY_ENFORCE=true`, fixable HIGH or CRITICAL findings fail the run before artifact upload.
 
-cd ../Harvester && make release-data   # when the data changed
-cd ../Project && make update-data ENV=prod
+Download the `release-manifest` artifact from the successful Actions run. Check its
+`version` and `commit` against the GitHub release and place its `release.json` at
+`release/release.json`. Sign and deploy it from the repository root.
+
+```bash
+make sign-release
+make update ENV=prod  # use make deploy ENV=prod on a new server
 ```
 
-`make release` needs a clean checkout: the images are built from the commit they name. It also
-runs the container scan; with `SECURITY_ENFORCE=true` a fixable HIGH or CRITICAL vulnerability
-stops the release before anything is signed.
+When the data changes, publish it manually with `make release-data` in `../Harvester`, then
+run `make update-data ENV=prod` from `Project`. For a local code release, run
+`make release VERSION=v1.2.3` from a clean checkout. Use `PLATFORMS=linux/arm64` if that
+release targets an ARM server.
 
 - **A changed secret:** `make vault ENV=prod`, then `make update ENV=prod`.
 - **Back to an earlier code release:** deploy its manifest again,
