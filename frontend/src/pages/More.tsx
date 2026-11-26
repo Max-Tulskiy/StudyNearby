@@ -117,6 +117,20 @@ export function More() {
   return (
     <main className="page col g20">
       <PageTitle>Ещё</PageTitle>
+
+      <section className="card col g8" aria-labelledby="about-project">
+        <h2 id="about-project" className="t2">О проекте</h2>
+        <p className="b">
+          «Поступай рядом» — веб-сервис для школьников. Он помогает найти вузы и колледжи рядом с домом,
+          сравнить программы обучения и оценить шансы на поступление по данным прошлых лет.
+        </p>
+        <p className="b">
+          Сайт разработала Тульская Елизавета в 10 классе в рамках индивидуального проекта на тему
+          «Разработка веб-сервиса для систематизации данных о региональных вузах и колледжах с целью
+          снижения риска ошибочного профессионального самоопределения учащихся».
+        </p>
+      </section>
+
       <ThemePicker />
 
       <section className="col g8" aria-labelledby="my-data">
