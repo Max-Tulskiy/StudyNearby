@@ -33,7 +33,6 @@ describe('search state from the address bar', () => {
       spheres: fc.uniqueArray(fc.constantFrom('it', 'med', 'law') as fc.Arbitrary<'it'>),
       subjects: fc.uniqueArray(fc.constantFrom('rus', 'math', 'inf') as fc.Arbitrary<'rus'>),
       budget: fc.boolean(),
-      dorm: fc.boolean(),
     })
     fc.assert(fc.property(state, fc.boolean(), (s, hasPlace) => {
       expect(readState(writeState(s, hasPlace), hasPlace)).toEqual(s)
@@ -52,6 +51,11 @@ describe('stored profile', () => {
       expect(typeof profile.priorities.budgetOnly).toBe('boolean')
       expect(Number.isInteger(profile.step)).toBe(true)
     }), { numRuns })
+  })
+
+  it('ignores the removed dorm filter in a stored profile', () => {
+    const saved = { ...emptyProfile, priorities: { budgetOnly: true, dorm: true, form: 'full' } }
+    expect(migrateProfile(saved).priorities).toEqual({ budgetOnly: true, form: 'full' })
   })
 
   it('keeps a valid profile as it is', () => {

@@ -61,8 +61,6 @@ function Tune({ open, onClose }: { open: boolean; onClose: () => void }) {
         ) : null}
         <div className="card col" style={{ padding: '0 16px' }}>
           <div className="swrow"><span className="b f1" id="t-b">Только бюджетные места</span><button type="button" role="switch" aria-checked={p.priorities.budgetOnly} aria-labelledby="t-b" className={`sw ${p.priorities.budgetOnly ? 'on' : ''}`} onClick={() => set({ budgetOnly: !p.priorities.budgetOnly })} /></div>
-          <hr className="hr" />
-          <div className="swrow"><span className="b f1" id="t-d">Нужно общежитие</span><button type="button" role="switch" aria-checked={p.priorities.dorm} aria-labelledby="t-d" className={`sw ${p.priorities.dorm ? 'on' : ''}`} onClick={() => set({ dorm: !p.priorities.dorm })} /></div>
         </div>
         <Link to="/wizard" className="lnk">Изменить ответы анкеты</Link>
       </div>

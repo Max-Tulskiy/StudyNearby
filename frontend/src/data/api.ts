@@ -47,7 +47,6 @@ export type Filters = {
   spheres?: Sphere[]
   subjects?: SubjectId[]
   budget?: boolean
-  dorm?: boolean
 }
 export type InstitutionView = {
   institution: Institution; city: City; region?: Region; tier: Tier; distance?: number | null
@@ -61,7 +60,7 @@ export async function institutionViews(profile: Profile, filters: Filters, offse
     inRegion: filters.regionCode, limit: 50, offset }
   const page = await getJson<Page<InstitutionSummary>>('institutions', params)
   const items = await Promise.all(page.items.map(async (item) => { const city = await cityFor(item.institution, item.city); return { institution: item.institution, city, region: getRegion(city.regionCode), tier: item.tier, distance: item.distanceKm, programCount: item.programCount, budgetPlaces: item.budgetPlaces } }))
-  return { total: page.total, items: items.filter((item) => !filters.dorm || item.institution.dorm === true) }
+  return { total: page.total, items }
 }
 export async function getInstitution(id: string): Promise<{ institution: Institution; city?: City; programs: Program[] }> {
   const result = await getJson<{ institution: Institution; city?: City; programs: Program[] }>(`institutions/${encodeURIComponent(id)}`)
@@ -145,7 +144,7 @@ export function programView(program: Program, profile: Profile, institution: Ins
 
 const sphereLabel = (s: Sphere) => sphereNames[s]
 
-export type Recommendation = { items: ProgramView[]; removedBy: Record<'relocate' | 'budget' | 'dorm' | 'level' | 'exams', number>; eligibilityApplied: boolean; total: number }
+export type Recommendation = { items: ProgramView[]; removedBy: Record<'relocate' | 'budget' | 'level' | 'exams', number>; eligibilityApplied: boolean; total: number }
 function recommendationParams(profile: Profile, extra?: { regionCode?: string }): Params {
   const scope = { city: 'city', region: 'own', near: 'near', all: 'all' }[profile.relocate]
   return { cityId: profile.cityId, region: profile.cityId ? undefined : profile.regionCode, scope,
@@ -160,13 +159,12 @@ export async function recommend(profile: Profile, order: Order = 'chance', extra
   const response = await getJson<Page<Candidate>>('programs', recommendationParams(profile, extra))
   const candidates = await Promise.all(response.items.map(async (x) => ({ ...x, city: await cityFor(x.institution, x.city) })))
   const items = candidates.map((x) => programView(x.program, profile, x.institution, x.city, x.tier, x.distanceKm))
-    .filter((v) => (!profile.priorities.dorm || v.institution.dorm === true) &&
-      (!profile.priorities.maxTuition || profile.priorities.budgetOnly || v.budgetPlaces > 0 || (v.program.tuition ?? 0) <= profile.priorities.maxTuition))
+    .filter((v) => !profile.priorities.maxTuition || profile.priorities.budgetOnly || v.budgetPlaces > 0 || (v.program.tuition ?? 0) <= profile.priorities.maxTuition)
   const key = (v: ProgramView) => order === 'chance' ? [-chanceRank(v.chance), v.tier, v.distance ?? Infinity, -v.interestMatch] :
     order === 'proximity' ? [v.tier, v.distance ?? Infinity, -chanceRank(v.chance), -v.interestMatch] :
       [-v.interestMatch, v.tier, -chanceRank(v.chance), v.distance ?? Infinity]
   items.sort((a, b) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return a.program.name.localeCompare(b.program.name, 'ru') })
-  return { items, total: response.total, removedBy: { relocate: 0, budget: 0, dorm: 0, level: 0, exams: 0 }, eligibilityApplied: profile.exams.length > 0 }
+  return { items, total: response.total, removedBy: { relocate: 0, budget: 0, level: 0, exams: 0 }, eligibilityApplied: profile.exams.length > 0 }
 }
 export async function relaxationCounts(profile: Profile): Promise<{ nearRegions: number; ownRegion: number; colleges: number }> {
   const count = async (patch: Partial<Profile>) => (await getJson<Page<Candidate>>('programs', recommendationParams({ ...profile, ...patch }))).total

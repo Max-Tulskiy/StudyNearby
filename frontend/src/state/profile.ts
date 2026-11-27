@@ -14,7 +14,6 @@ export type ExamEntry = {
 
 export type Priorities = {
   budgetOnly: boolean
-  dorm: boolean
   form: FormPref
   maxTuition?: number
 }
@@ -55,7 +54,7 @@ export const emptyProfile: Profile = {
   exams: [],
   achievements: [],
   spheres: [],
-  priorities: { budgetOnly: false, dorm: false, form: 'any' },
+  priorities: { budgetOnly: false, form: 'any' },
   relocate: 'near',
   step: 0,
   answered: false,
@@ -91,7 +90,6 @@ export function migrateProfile(stored: unknown): Profile {
     spheres: strings(s.spheres) as Sphere[],
     priorities: {
       budgetOnly: optBool(p.budgetOnly) ?? false,
-      dorm: optBool(p.dorm) ?? false,
       form: one(p.form, ['full', 'part', 'any'] as const, 'any') ?? 'any',
       maxTuition: typeof p.maxTuition === 'number' && p.maxTuition > 0 ? p.maxTuition : undefined,
     },

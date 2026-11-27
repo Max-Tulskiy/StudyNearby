@@ -197,7 +197,7 @@ describe('results', () => {
   })
 
   it('offers to widen the search when nothing matches', async () => {
-    renderApp('/', { ...answered, relocate: 'city', priorities: { budgetOnly: true, dorm: true, form: 'any', maxTuition: 1 }, spheres: [], exams: [{ subject: 'chem', kind: 'planned', score: 50 }, { subject: 'bio', kind: 'planned', score: 50 }] })
+    renderApp('/', { ...answered, relocate: 'city', priorities: { budgetOnly: true, form: 'any', maxTuition: 1 }, spheres: [], exams: [{ subject: 'chem', kind: 'planned', score: 50 }, { subject: 'bio', kind: 'planned', score: 50 }] })
     expect(await screen.findByText('По этим условиям пусто')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Добавить соседние регионы/ })).toBeInTheDocument()
   })

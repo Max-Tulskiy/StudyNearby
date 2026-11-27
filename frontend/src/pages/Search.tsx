@@ -29,7 +29,6 @@ export type State = {
   spheres: Sphere[]
   subjects: SubjectId[]
   budget: boolean
-  dorm: boolean
 }
 
 export const scopeLabels: { id: Filters['scope']; label: string }[] = [
@@ -56,7 +55,6 @@ export function readState(p: URLSearchParams, hasPlace: boolean): State {
     spheres: list<Sphere>('sphere', sphereNames),
     subjects: list<SubjectId>('subj', subjectNames),
     budget: p.get('budget') === '1',
-    dorm: p.get('dorm') === '1',
   }
 }
 
@@ -70,17 +68,16 @@ export function writeState(s: State, hasPlace: boolean): URLSearchParams {
   if (s.spheres.length) p.set('sphere', s.spheres.join(','))
   if (s.subjects.length) p.set('subj', s.subjects.join(','))
   if (s.budget) p.set('budget', '1')
-  if (s.dorm) p.set('dorm', '1')
   return p
 }
 
 export const toFilters = (s: State): Filters => ({
   scope: s.scope, query: s.q, types: s.types, baseGrade: s.base, regionCode: s.region,
-  spheres: s.spheres, subjects: s.subjects, budget: s.budget, dorm: s.dorm,
+  spheres: s.spheres, subjects: s.subjects, budget: s.budget,
 })
 
 export const activeCount = (s: State) =>
-  (s.types.length ? 1 : 0) + (s.base ? 1 : 0) + (s.region ? 1 : 0) + (s.spheres.length ? 1 : 0) + (s.subjects.length ? 1 : 0) + (s.budget ? 1 : 0) + (s.dorm ? 1 : 0)
+  (s.types.length ? 1 : 0) + (s.base ? 1 : 0) + (s.region ? 1 : 0) + (s.spheres.length ? 1 : 0) + (s.subjects.length ? 1 : 0) + (s.budget ? 1 : 0)
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
@@ -97,7 +94,7 @@ export function FiltersSheet({ open, onClose, state, set, count }: { open: boole
   const [allSpheres, setAllSpheres] = useState(false)
   const spheres = Object.keys(sphereNames) as Sphere[]
   const shown = allSpheres ? spheres : spheres.slice(0, 3)
-  const reset = () => set({ ...state, types: [], base: undefined, region: undefined, spheres: [], subjects: [], budget: false, dorm: false })
+  const reset = () => set({ ...state, types: [], base: undefined, region: undefined, spheres: [], subjects: [], budget: false })
   const myExams = profile.exams.map((e) => e.subject)
   const types: InstitutionType[] = ['university', 'branch', 'college']
   return (
@@ -145,8 +142,6 @@ export function FiltersSheet({ open, onClose, state, set, count }: { open: boole
         </fieldset>
         <div className="card col" style={{ padding: '0 16px' }}>
           <div className="swrow"><span className="b f1" id="f-b">Есть бюджетные места</span><button type="button" role="switch" aria-checked={state.budget} aria-labelledby="f-b" className={`sw ${state.budget ? 'on' : ''}`} onClick={() => set({ ...state, budget: !state.budget })} /></div>
-          <hr className="hr" />
-          <div className="swrow"><span className="b f1" id="f-d">Есть общежитие</span><button type="button" role="switch" aria-checked={state.dorm} aria-labelledby="f-d" className={`sw ${state.dorm ? 'on' : ''}`} onClick={() => set({ ...state, dorm: !state.dorm })} /></div>
         </div>
       </div>
       <div className="foot" style={{ position: 'static' }}>

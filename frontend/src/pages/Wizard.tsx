@@ -219,8 +219,6 @@ function PrioStep() {
     <div className="col g16">
       <div className="card col" style={{ padding: '0 16px' }}>
         <Switch on={pr.budgetOnly} label="Только бюджетные места" onToggle={() => set({ budgetOnly: !pr.budgetOnly })} />
-        <hr className="hr" />
-        <Switch on={pr.dorm} label="Нужно общежитие" onToggle={() => set({ dorm: !pr.dorm })} />
       </div>
       <div className="fld">
         <span className="lbl" id="form-l">Форма обучения</span>
