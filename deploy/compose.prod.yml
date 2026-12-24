@@ -29,7 +29,7 @@ services:
       db:
         condition: service_healthy
     restart: unless-stopped
-    mem_limit: 512m
+    mem_limit: 768m
     security_opt: [no-new-privileges:true]
     read_only: true
     tmpfs:

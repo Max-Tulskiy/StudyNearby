@@ -16,10 +16,8 @@ postupay_site_address: CHANGE_ME.example.ru
 postupay_registry: ghcr.io
 
 # ── WAF and rate limits (deploy/Caddyfile) ────────────────────────────────────────────────────────
-# DetectionOnly logs what the Core Rule Set would block; On blocks it. Switch to On once a week of
-# DetectionOnly shows no false positives that deploy/waf/exclusions.conf does not cover (quoted:
-# a bare On is YAML for true).
-postupay_waf_mode: DetectionOnly
+# Enforce the Core Rule Set in production. Quote "On" so YAML keeps it as a string.
+postupay_waf_mode: "On"
 # Requests per client address and minute; over them the answer is 429.
 postupay_rate_limit_api: 600
 postupay_rate_limit_nearest: 30
