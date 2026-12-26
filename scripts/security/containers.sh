@@ -7,9 +7,10 @@ set -euo pipefail
 cd "$ROOT"
 
 if [ -z "${IMAGES:-}" ]; then
-  docker build -q -t postupay-db:scan db >/dev/null
-  docker build -q -t postupay-api:scan backend >/dev/null
-  docker build -q -f frontend/Dockerfile -t postupay-web:scan . >/dev/null
+  # --pull: a cached base image would hide or invent findings.
+  docker build -q --pull -t postupay-db:scan db >/dev/null
+  docker build -q --pull -t postupay-api:scan backend >/dev/null
+  docker build -q --pull -f frontend/Dockerfile -t postupay-web:scan . >/dev/null
   IMAGES="postupay-db:scan postupay-api:scan postupay-web:scan"
 fi
 
