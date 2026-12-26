@@ -45,6 +45,7 @@
   loop_control:
     label: "{{ item.dest }}"
   register: postupay_monitoring_config
+  no_log: "{{ item.service == 'alertmanager' }}"
 
 # Copied as they are: their own {{ }} are Loki's and Vector's templates, not Ansible's.
 - name: Write the log configuration

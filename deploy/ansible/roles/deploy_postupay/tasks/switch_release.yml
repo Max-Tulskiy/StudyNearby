@@ -50,10 +50,19 @@
           - bash
           - -c
           - |
-            psql -X -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
-              -v owner="$POSTGRES_USER" -v owner_pw="$POSTGRES_PASSWORD" \
-              -v reader_pw="$POSTGRES_READER_PASSWORD" \
-              -v monitor_pw="${POSTGRES_MONITOR_PASSWORD:-}" <<'SQL'
+            psql -X -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres <<'SQL'
+            \getenv owner POSTGRES_USER
+            \getenv owner_pw POSTGRES_PASSWORD
+            \getenv reader_pw POSTGRES_READER_PASSWORD
+            \set monitor_pw ''
+            \getenv monitor_pw POSTGRES_MONITOR_PASSWORD
+            -- Keep password changes out of statement logs and statistics.
+            SET log_statement = 'none';
+            SET log_min_error_statement = 'panic';
+            SET log_min_duration_statement = -1;
+            SET log_min_duration_sample = -1;
+            SET log_transaction_sample_rate = 0;
+            SET pg_stat_statements.track = 'none';
             SELECT format('ALTER ROLE %I PASSWORD %L', :'owner', :'owner_pw') \gexec
             SELECT format('ALTER ROLE postupay_reader PASSWORD %L', :'reader_pw')
               WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = 'postupay_reader') \gexec
@@ -66,6 +75,7 @@
             SELECT 'GRANT pg_monitor TO postupay_monitor' WHERE :'monitor_pw' <> '' \gexec
             SQL
       changed_when: false
+      no_log: true
 
     - name: Start the stack and wait until it is healthy
       ansible.builtin.command: "{{ postupay_bin }}/postupay-compose up -d --wait --remove-orphans"

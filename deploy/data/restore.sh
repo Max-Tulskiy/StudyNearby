@@ -9,7 +9,6 @@ set -euo pipefail
 : "${POSTGRES_USER:?}" "${POSTGRES_PASSWORD:?}" "${POSTGRES_READER_PASSWORD:?}" "${TARGET_DB:?}"
 export PGHOST="${PGHOST:-db}" PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD" PGDATABASE=postgres
 READER_ROLE=postupay_reader
-READER_PASSWORD="$POSTGRES_READER_PASSWORD"
 
 case "$TARGET_DB" in
   postupay_[0-9a-z_]*) ;;
@@ -22,7 +21,15 @@ psql -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE \"$TARGET_DB\""
 pg_restore --no-owner --no-privileges --exit-on-error -d "$TARGET_DB" /data/postupay.dump
 
 # The API only reads. Its role is created once, and gets SELECT on every new database.
-psql -v ON_ERROR_STOP=1 -q -v role="$READER_ROLE" -v password="$READER_PASSWORD" <<'SQL'
+psql -X -v ON_ERROR_STOP=1 -q -v role="$READER_ROLE" <<'SQL'
+\getenv password POSTGRES_READER_PASSWORD
+-- Keep password changes out of statement logs and statistics.
+SET log_statement = 'none';
+SET log_min_error_statement = 'panic';
+SET log_min_duration_statement = -1;
+SET log_min_duration_sample = -1;
+SET log_transaction_sample_rate = 0;
+SET pg_stat_statements.track = 'none';
 SELECT format('CREATE ROLE %I LOGIN', :'role')
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'role') \gexec
 ALTER ROLE :"role" WITH LOGIN PASSWORD :'password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
