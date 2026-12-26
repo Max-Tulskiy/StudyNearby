@@ -118,7 +118,7 @@ function MapView({ views, selected, onSelect, onGroup, center }: { views: Instit
       markers.current = []
     }
     // The map is created once; markers follow `views`, `selected` and the zoom.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -152,15 +152,17 @@ function MapView({ views, selected, onSelect, onGroup, center }: { views: Instit
       m.addChild(marker)
       markers.current.push(marker)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
   }, [placed, selected, zoom, onSelect, onGroup, status])
 
   useEffect(() => {
     if (status !== 'ready') return
+    // The map is outside React: moving it also sets the zoom the markers are grouped by.
+    // oxlint-disable-next-line react/set-state-in-effect
     if (center) move({ center: [center[1], center[0]], zoom: 10 }, 0)
     else if (placed.length) move(fit(placed.map((x) => x.p), 10), 0)
     // Re-fit when the set of institutions changes, not on every marker refresh.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
   }, [views.map((v) => v.institution.id).join(','), center?.join(','), status])
 
   const step = (delta: number) => move({ ...view.current, zoom: Math.max(2, Math.min(18, view.current.zoom + delta)) }, 200)

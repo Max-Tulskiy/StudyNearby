@@ -1,7 +1,7 @@
 // Property-based fuzzing of the code that reads untrusted input: the address bar (search links can
 // be shared and edited), the profile kept in localStorage (it can be old, edited or corrupted), and
 // the chance arithmetic. FUZZ_RUNS sets the depth (the nightly run uses more).
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { forecastPassing, normalCdf } from './lib/chance'
 import { QUERY_MAX_LENGTH, readState, writeState } from './pages/Search'
