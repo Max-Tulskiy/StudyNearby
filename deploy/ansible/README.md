@@ -29,7 +29,7 @@ more (`-K`, `-e name=value`).
 | `playbooks/vars/controller.yml` | where the manifests and the public keys are on this computer |
 | `roles/prepare_postupay_host/` | Docker from Ubuntu's archive, the service user, ufw, automatic security updates, SSH by key only, the journal kept 7 days |
 | `roles/deploy_postupay/` | `/etc/postupay`, the commands, the release switch, the backup; `tasks_from: update`, `update_data`, `rollback` |
-| `roles/deploy_postupay_monitoring/` | metrics, logs, alerts to Telegram and Grafana for one server (`docs/deploy.md`, Monitoring); `tasks_from: rollback` |
+| `roles/deploy_postupay_monitoring/` | metrics, logs, alerts to Telegram for one server (`docs/deploy.md`, Monitoring); `tasks_from: rollback` |
 
 Each role starts with `validate_inputs.yml`, which stops the run and says what to set before
 anything changes on the server.

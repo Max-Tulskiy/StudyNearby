@@ -1,6 +1,6 @@
 # Written by Ansible (deploy_postupay_monitoring); change the role, not this file.
-# The monitoring of this server. Nothing is published but Grafana, on the loopback; everything
-# else talks over the two networks. Configuration from {{ postupay_monitoring_etc }}, read-only.
+# The monitoring services use the two Docker networks with no published ports.
+# Configuration from {{ postupay_monitoring_etc }} is mounted read-only.
 x-common: &common
   restart: unless-stopped
   security_opt: [no-new-privileges:true]
@@ -78,32 +78,6 @@ services:
     depends_on: [loki]
     mem_limit: {{ postupay_monitoring_memory.vector }}
 
-  grafana:
-    <<: *common
-    image: {{ postupay_monitoring_images.grafana }}
-    environment:
-      GF_SECURITY_ADMIN_USER: admin
-      # Read once, when Grafana creates its database; later changes: grafana cli admin
-      # reset-admin-password in the container.
-      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
-      GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_AUTH_ANONYMOUS_ENABLED: "false"
-      GF_ANALYTICS_REPORTING_ENABLED: "false"
-      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
-      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
-      GF_NEWS_NEWS_FEED_ENABLED: "false"
-      GF_PLUGINS_PREINSTALL_DISABLED: "true"
-      GF_SERVER_ROOT_URL: http://127.0.0.1:{{ postupay_monitoring_grafana_port }}/
-    volumes:
-      - {{ postupay_monitoring_etc }}/grafana/provisioning:/etc/grafana/provisioning:ro
-      - {{ postupay_monitoring_etc }}/grafana/dashboards:/var/lib/grafana-dashboards:ro
-      - {{ postupay_monitoring_etc }}/secrets/grafana_admin_password:/run/secrets/grafana_admin_password:ro
-      - grafana:/var/lib/grafana
-    ports:
-      - "127.0.0.1:{{ postupay_monitoring_grafana_port }}:3000"
-    depends_on: [victoriametrics, loki]
-    mem_limit: {{ postupay_monitoring_memory.grafana }}
-
   # The host: CPU, memory, disks, load. In the bridge network, so the network counters are its
   # own, not the host's; per-container traffic is cAdvisor's.
   node-exporter:
@@ -169,4 +143,3 @@ volumes:
   alertmanager:
   loki:
   vector:
-  grafana:

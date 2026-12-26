@@ -1,6 +1,6 @@
 {
   "uid": "postupay-application",
-  "title": "Приложение",
+  "title": "Поступай рядом — состояние сайта",
   "tags": [
     "postupay"
   ],
@@ -648,36 +648,6 @@
         }
       ],
       "id": 13
-    },
-    {
-      "type": "logs",
-      "title": "Ошибки веб-сервера",
-      "datasource": {
-        "type": "loki",
-        "uid": "logs"
-      },
-      "gridPos": {
-        "w": 24,
-        "h": 10,
-        "x": 0,
-        "y": 32
-      },
-      "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "logs"
-          },
-          "expr": "{service=\"postupay-web-1\", level=\"error\"} != \"Coraza\""
-        }
-      ],
-      "id": 14
     }
   ]
 }

@@ -67,7 +67,7 @@ make update-data  ─ проверка подписи, затем по SSH ─�
 | `/usr/local/sbin/postupay-smoke`, `postupay-backup` | проверка здоровья, дамп | каждый deploy и update |
 | `/var/backups/postupay/` | ежедневные дампы (03:30), хранятся 7 дней | `postupay-backup.timer` |
 | `/var/lib/postupay/metrics/backup.prom` | когда последний дамп прошёл успешно, для мониторинга | `postupay-backup.timer` |
-| `/etc/postupay/monitoring/` | мониторинг: его стек, цели сбора, алерты, дашборды Grafana, его секреты | каждый deploy, `make monitoring` |
+| `/etc/postupay/monitoring/` | мониторинг: его стек, цели сбора, алерты, его секреты | каждый deploy, `make monitoring` |
 | `/usr/local/sbin/postupay-monitoring-compose` | `docker compose` для мониторинга | каждый deploy, `make monitoring` |
 
 Токен registry Ansible в файл не пишет: `docker login` хранит его в `~/.docker/config.json`
@@ -97,25 +97,33 @@ sudo postupay-smoke
 - **Алерты** (vmalert и ruler в Loki, затем Alertmanager) приходят в один чат Telegram: сайт или
   контейнер не работает, ошибки 5xx от API, медленный API, заполнены диск или память, нет
   бэкапа, истекает сертификат, волны срабатываний WAF, ограничений частоты или попыток входа по
-  SSH. Без бота в vault они видны только в Grafana.
-- **Grafana** слушает только loopback сервера: `ssh -L 3000:127.0.0.1:3000 <server>`, затем
-  http://127.0.0.1:3000 под `admin` с паролем `vault_postupay_grafana_admin_password`. Дашборды
-  (папка «Поступай рядом»: сервер, контейнеры, приложение, PostgreSQL, безопасность) берутся из
-  репозитория и там доступны только для чтения.
+  SSH. Без бота в vault алерты доступны через Alertmanager во внутренней сети мониторинга.
+
+Чтобы открыть дашборд приложения локально, запустите из корня репозитория
+`POSTUPAY_SSH_HOST=user@server scripts/monitoring/grafana.sh`.
+Переменная `POSTUPAY_SSH_HOST` обязательна, значения по умолчанию нет. Пользователю SSH
+нужен sudo без пароля для `docker inspect` на сервере. Скрипт использует локальный Docker с
+`host.docker.internal` (например, Docker Desktop), curl и OpenSSL. Он открывает SSH-туннель
+до VictoriaMetrics и показывает дашборд по адресу `http://127.0.0.1:3000` без входа, в режиме
+просмотра. Нажмите Ctrl+C, чтобы остановить Grafana и закрыть туннель.
+
+При обновлении `make monitoring ENV=prod` удалит старый контейнер Grafana. Том
+`postupay-monitoring_grafana`, файл `/etc/postupay/monitoring/secrets/grafana_admin_password`
+и каталог `/etc/postupay/monitoring/grafana/` можно удалить вручную после резервного
+копирования, если оно нужно.
 
 ```bash
 sudo postupay-monitoring-compose ps
 journalctl -t postupay-web-1 --since -1h      # логи контейнера, работает и без мониторинга
-make monitoring ENV=prod                      # после изменения алертов или дашбордов
+make monitoring ENV=prod                      # после изменения настроек мониторинга
 ```
 
 Бот Telegram: создайте его через @BotFather, отправьте ему сообщение из нужного чата (подойдёт и
 группа), узнайте `chat.id` на `https://api.telegram.org/bot<token>/getUpdates`, затем положите
 оба значения в vault (`make vault ENV=prod`) и запустите `make monitoring ENV=prod`.
 
-В vault, созданном до появления мониторинга, нет двух его паролей, и deploy остановится и назовёт
-их: добавьте `vault_postupay_db_monitor_password` и `vault_postupay_grafana_admin_password`,
-каждый — `openssl rand -hex 24`, через `make vault ENV=prod`.
+Если в vault нет `vault_postupay_db_monitor_password`, сгенерируйте его командой
+`openssl rand -hex 24` и добавьте через `make vault ENV=prod`.
 
 ## Один раз
 

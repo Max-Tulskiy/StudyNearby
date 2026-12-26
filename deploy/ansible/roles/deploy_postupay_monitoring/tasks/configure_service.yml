@@ -1,7 +1,6 @@
 ---
-# Everything under {{ postupay_monitoring_etc }} is root's. The configuration is world-readable,
-# as the containers run as their own users (Grafana 472, the rest nobody or root) and nothing in it
-# is secret; the secrets are readable by the one group that runs the container reading them.
+# Root owns everything under {{ postupay_monitoring_etc }}. Configuration files are world-readable
+# so containers can read them. Each secret is readable by its container's group.
 - name: Create the monitoring's directories
   ansible.builtin.file:
     path: "{{ postupay_monitoring_etc }}/{{ item.path }}"
@@ -12,7 +11,6 @@
   loop:
     - { path: "", mode: "0755" }
     - { path: secrets, mode: "0755" }
-    - { path: grafana, mode: "0755" }
 
 - name: Write the compose command
   ansible.builtin.template:
@@ -63,17 +61,6 @@
     label: "{{ item.src }}"
   register: postupay_monitoring_logs
 
-# The dashboards are reread by Grafana every few seconds; the data sources only at its start.
-- name: Write Grafana's data sources and dashboards
-  ansible.builtin.copy:
-    src: grafana/
-    dest: "{{ postupay_monitoring_etc }}/grafana/"
-    owner: root
-    group: root
-    mode: "0644"
-    directory_mode: "0755"
-  register: postupay_monitoring_grafana
-
 - name: Write the secrets
   ansible.builtin.copy:
     dest: "{{ postupay_monitoring_etc }}/secrets/{{ item.name }}"
@@ -84,8 +71,6 @@
   loop:
     - { name: db_monitor_password, value: "{{ postupay_db_monitor_password }}",
         group: "{{ postupay_monitoring_nobody_gid }}", service: postgres-exporter }
-    - { name: grafana_admin_password, value: "{{ postupay_grafana_admin_password }}",
-        group: "{{ postupay_monitoring_grafana_gid }}", service: grafana }
     # Empty without a bot: the mount needs the file, Alertmanager then has no Telegram receiver.
     - { name: telegram_token, value: "{{ postupay_telegram_bot_token }}",
         group: "{{ postupay_monitoring_nobody_gid }}", service: alertmanager }

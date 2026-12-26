@@ -1,7 +1,7 @@
 ---
 # Removes the monitoring, before the application's rollback: that one removes the network the
 # monitoring is attached to and /etc/postupay around its configuration. The same toggles:
-#   postupay_remove_data      the stored metrics, logs and Grafana's database (off: kept, a later
+#   postupay_remove_data      the stored metrics and logs (off: kept, a later
 #                             deploy comes back with the history)
 #   postupay_remove_images    the pulled images
 - name: Find out whether the monitoring is installed

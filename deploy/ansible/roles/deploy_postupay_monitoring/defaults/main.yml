@@ -1,7 +1,6 @@
 ---
-# The monitoring of one server, on that server: metrics and logs kept 7 days, alerts to Telegram,
-# Grafana on the loopback. What an operator sets (the flag, the secrets, the Telegram chat) is in
-# inventory/<env>/group_vars/postupay_vms.yml; what is here is the same for every deployment.
+# Monitor one server, keep metrics and logs for 7 days, and send alerts to Telegram.
+# Set environment-specific values in inventory/<env>/group_vars/postupay_vms.yml.
 
 # Its own compose project beside the application's (postupay), joined to the application's network
 # to scrape it. Configuration under /etc/postupay/monitoring (root's), data in Docker volumes.
@@ -15,9 +14,6 @@ postupay_metrics_dir: /var/lib/postupay/metrics
 
 # How long metrics and logs are kept.
 postupay_monitoring_retention_days: 7
-
-# Grafana, through an SSH tunnel only: ssh -L 3000:127.0.0.1:3000 <server>.
-postupay_monitoring_grafana_port: 3000
 
 # The site checked from outside the application (blackbox_exporter). It is reached through the
 # host's own published port, so the probe goes through Caddy, the WAF and TLS like a visitor.
@@ -37,7 +33,6 @@ postupay_monitoring_images:
   loki: docker.io/grafana/loki:3.7.9@sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28
   # The Debian image: it has journalctl, which the journald source runs.
   vector: docker.io/timberio/vector:0.61.0-debian@sha256:f6c23b5a7e16fb2838d33619ef7acf4bad2289a7cf22bc90efc2371f520c4ea2
-  grafana: docker.io/grafana/grafana:13.3.0@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205
   node_exporter: quay.io/prometheus/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
   cadvisor: ghcr.io/google/cadvisor:v0.60.6@sha256:b8e7d1093144fd088f425ff003d75a4aa405de075db78dae3bc563730b1bd07a
   postgres_exporter: quay.io/prometheuscommunity/postgres-exporter:v0.20.1@sha256:ac5ec343104fae0e2d84a27bb8d69b38430a11910c5382cad85d478d2bab713e
@@ -50,7 +45,6 @@ postupay_monitoring_memory:
   alertmanager: 64m
   loki: 256m
   vector: 128m
-  grafana: 192m
   node_exporter: 48m
   cadvisor: 128m
   postgres_exporter: 48m
@@ -58,4 +52,3 @@ postupay_monitoring_memory:
 
 # uid/gid the containers run as, for the secret files they read (root owns them, the group reads).
 postupay_monitoring_nobody_gid: 65534 # alertmanager, postgres_exporter
-postupay_monitoring_grafana_gid: 0 # grafana runs as 472:0

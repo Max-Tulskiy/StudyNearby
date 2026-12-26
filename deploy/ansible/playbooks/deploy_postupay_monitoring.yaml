@@ -1,6 +1,6 @@
 ---
 # The monitoring alone, on a server deploy_postupay.yaml has set up: after a change to the alerts,
-# the dashboards or the Telegram chat, without touching the application.
+# the collection settings or the Telegram chat, without touching the application.
 #
 #   make monitoring ENV=prod
 - name: Deploy the monitoring of Поступай рядом

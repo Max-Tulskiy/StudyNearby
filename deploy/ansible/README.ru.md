@@ -29,7 +29,7 @@ Makefile в корне репозитория: он выбирает inventory �
 | `playbooks/vars/controller.yml` | где на этом компьютере лежат манифесты и открытые ключи |
 | `roles/prepare_postupay_host/` | Docker из архива Ubuntu, служебный пользователь, ufw, автоматические обновления безопасности, SSH только по ключу, журнал на 7 дней |
 | `roles/deploy_postupay/` | `/etc/postupay`, команды, переключение релиза, бэкап; `tasks_from: update`, `update_data`, `rollback` |
-| `roles/deploy_postupay_monitoring/` | метрики, логи, алерты в Telegram и Grafana для одного сервера (`docs/deploy.ru.md`, «Мониторинг»); `tasks_from: rollback` |
+| `roles/deploy_postupay_monitoring/` | метрики, логи, алерты в Telegram для одного сервера (`docs/deploy.ru.md`, «Мониторинг»); `tasks_from: rollback` |
 
 Каждая роль начинается с `validate_inputs.yml`: он останавливает прогон и говорит, что задать, до
 каких-либо изменений на сервере.

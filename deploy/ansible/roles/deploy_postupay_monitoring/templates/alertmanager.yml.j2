@@ -1,5 +1,5 @@
 # Written by Ansible (deploy_postupay_monitoring). Every alert goes to one Telegram chat; without a
-# bot in the vault the alerts are only seen in Grafana (Alerting) and here.
+# bot in the vault the alerts are available in Alertmanager.
 route:
   receiver: telegram
   group_by: [alertname]

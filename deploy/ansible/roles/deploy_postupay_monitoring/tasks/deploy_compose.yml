@@ -10,14 +10,11 @@
   until: postupay_monitoring_up is succeeded
 
 # A bind-mounted file changed: compose cannot see it, the service reading it is restarted (a
-# container just created by `up` restarts for nothing, which is harmless). Grafana for its data
-# sources only; the dashboards it rereads itself.
+# container just created by `up` restarts for nothing, which is harmless).
 - name: Restart what reads a changed file
   ansible.builtin.command: "{{ postupay_monitoring_compose }} restart {{ item }}"
   loop: >-
-    {{ ((postupay_monitoring_config.results + postupay_monitoring_logs.results
-         + postupay_monitoring_secrets.results)
-        | selectattr('changed') | map(attribute='item.service') | list
-        + (['grafana'] if postupay_monitoring_grafana is changed else []))
-       | unique }}
+    {{ (postupay_monitoring_config.results + postupay_monitoring_logs.results
+        + postupay_monitoring_secrets.results)
+       | selectattr('changed') | map(attribute='item.service') | unique | list }}
   changed_when: true

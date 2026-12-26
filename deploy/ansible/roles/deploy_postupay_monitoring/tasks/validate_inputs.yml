@@ -11,18 +11,15 @@
       certificate's may be 0 to turn that alert off), in inventory/<env>/group_vars.
     quiet: true
 
-# The Grafana password goes into a file Grafana reads; the database one into the exporter's.
-# Telegram is optional: without a bot the alerts show in Grafana only, and the run says so.
 - name: Validate the monitoring's secrets
   ansible.builtin.assert:
     that:
       - postupay_db_monitor_password is match('^[0-9A-Za-z]{16,}$')
-      - postupay_grafana_admin_password is match('^[0-9A-Za-z]{16,}$')
       - postupay_telegram_bot_token == '' or postupay_telegram_bot_token is match('^[0-9]+:[0-9A-Za-z_-]+$')
       - postupay_telegram_bot_token == '' or postupay_telegram_chat_id is match('^-?[0-9]+$')
     fail_msg: >-
-      Set vault_postupay_db_monitor_password and vault_postupay_grafana_admin_password (or
-      POSTUPAY_DB_MONITOR_PASSWORD, POSTUPAY_GRAFANA_ADMIN_PASSWORD): openssl rand -hex 24.
+      Set vault_postupay_db_monitor_password (or POSTUPAY_DB_MONITOR_PASSWORD) using
+      openssl rand -hex 24.
       With a Telegram bot, vault_postupay_telegram_bot_token is <digits>:<letters> from
       @BotFather and vault_postupay_telegram_chat_id a number (inventory/vault.yml.example).
     quiet: true
@@ -31,6 +28,7 @@
 - name: Say that alerts reach no chat
   ansible.builtin.debug:
     msg: >-
-      No Telegram bot in the vault (vault_postupay_telegram_bot_token): alerts are only seen in
-      Grafana. inventory/vault.yml.example says how to add one.
+      Alerts are available in Alertmanager. To send them to Telegram, set
+      vault_postupay_telegram_bot_token and vault_postupay_telegram_chat_id as shown in
+      inventory/vault.yml.example.
   when: postupay_telegram_bot_token == ''

@@ -110,7 +110,7 @@ update-data:
 rollback:
 	$(ANSIBLE_PLAYBOOK) playbooks/rollback_postupay.yaml
 
-# Only the monitoring, e.g. after changing its alerts or dashboards (deploy includes it).
+# Only the monitoring, e.g. after changing its alerts or collection settings (deploy includes it).
 monitoring:
 	$(ANSIBLE_PLAYBOOK) playbooks/deploy_postupay_monitoring.yaml
 

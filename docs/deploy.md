@@ -66,7 +66,7 @@ make update-data  ─ checks the signature, then over SSH ───────�
 | `/usr/local/sbin/postupay-smoke`, `postupay-backup` | the health check, the dump | every deploy and update |
 | `/var/backups/postupay/` | daily dumps (03:30), kept 7 days | `postupay-backup.timer` |
 | `/var/lib/postupay/metrics/backup.prom` | when the last dump succeeded, for the monitoring | `postupay-backup.timer` |
-| `/etc/postupay/monitoring/` | the monitoring: its stack, scrape targets, alerts, Grafana's dashboards, its secrets | every deploy, `make monitoring` |
+| `/etc/postupay/monitoring/` | the monitoring: its stack, scrape targets, alerts, its secrets | every deploy, `make monitoring` |
 | `/usr/local/sbin/postupay-monitoring-compose` | `docker compose` for the monitoring | every deploy, `make monitoring` |
 
 The registry token is not written to a file by Ansible: `docker login` keeps it in root's
@@ -96,25 +96,32 @@ logs are kept 7 days; the stack takes about 0.5 GB of memory.
 - **Alerts** (vmalert and Loki's ruler, then Alertmanager) go to one Telegram chat: the site or a
   container down, 5xx from the API, a slow API, a full disk or memory, a missing backup, an
   expiring certificate, waves of WAF matches, rate-limited requests or SSH attempts. Without a bot
-  in the vault they are only seen in Grafana.
-- **Grafana** listens on the server's loopback only: `ssh -L 3000:127.0.0.1:3000 <server>`, then
-  http://127.0.0.1:3000 as `admin` with `vault_postupay_grafana_admin_password`. The dashboards
-  (folder «Поступай рядом»: server, containers, application, PostgreSQL, security) come from the
-  repository and are read-only there.
+  in the vault, the alerts are available through Alertmanager on the monitoring network.
+
+To open the application dashboard locally, run
+`POSTUPAY_SSH_HOST=user@server scripts/monitoring/grafana.sh` from the repository root.
+`POSTUPAY_SSH_HOST` is required and has no default. The SSH user needs passwordless sudo for
+`docker inspect` on the server. The script uses local Docker with `host.docker.internal`
+(as provided by Docker Desktop), curl and OpenSSL. It opens an SSH tunnel to VictoriaMetrics and
+serves the dashboard at `http://127.0.0.1:3000` as an anonymous viewer. Press Ctrl+C to stop
+Grafana and close the tunnel.
+
+On upgrade, `make monitoring ENV=prod` removes the old Grafana container. The
+`postupay-monitoring_grafana` volume, `/etc/postupay/monitoring/secrets/grafana_admin_password`
+and `/etc/postupay/monitoring/grafana/` remain for manual cleanup after any needed backup.
 
 ```bash
 sudo postupay-monitoring-compose ps
 journalctl -t postupay-web-1 --since -1h      # the container logs, also without the monitoring
-make monitoring ENV=prod                      # after changing alerts or dashboards
+make monitoring ENV=prod                      # after changing monitoring settings
 ```
 
 A Telegram bot: create it with @BotFather, send it a message from the chat (a group works too),
 read `chat.id` at `https://api.telegram.org/bot<token>/getUpdates`, then put both into the vault
 (`make vault ENV=prod`) and run `make monitoring ENV=prod`.
 
-A vault made before the monitoring lacks its two passwords, and the deploy stops naming them: add
-`vault_postupay_db_monitor_password` and `vault_postupay_grafana_admin_password`, each
-`openssl rand -hex 24`, with `make vault ENV=prod`.
+If the vault lacks `vault_postupay_db_monitor_password`, generate it with `openssl rand -hex 24`
+and add it with `make vault ENV=prod`.
 
 ## Once
 

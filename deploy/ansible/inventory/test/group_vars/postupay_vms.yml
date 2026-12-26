@@ -23,9 +23,7 @@ postupay_rate_limit_api: 600
 postupay_rate_limit_nearest: 30
 
 # ── Monitoring (roles/deploy_postupay_monitoring) ────────────────────────────────────────────────
-# Metrics and logs kept 7 days on this server, alerts to Telegram, Grafana on 127.0.0.1:3000 (an
-# SSH tunnel: ssh -L 3000:127.0.0.1:3000 <server>). Off: no monitoring stack and no
-# postupay_monitor role in the database.
+# Keep metrics and logs for 7 days on this server and send alerts to Telegram.
 postupay_monitoring_enabled: true
 # Caddy's local CA: a certificate the probe cannot verify, renewed every 12 hours.
 postupay_monitoring_probe_verify_tls: false
@@ -50,9 +48,6 @@ postupay_registry_token: >-
 postupay_db_monitor_password: >-
   {{ vault_postupay_db_monitor_password
      | default(lookup('ansible.builtin.env', 'POSTUPAY_DB_MONITOR_PASSWORD') | default('', true), true) }}
-postupay_grafana_admin_password: >-
-  {{ vault_postupay_grafana_admin_password
-     | default(lookup('ansible.builtin.env', 'POSTUPAY_GRAFANA_ADMIN_PASSWORD') | default('', true), true) }}
 postupay_telegram_bot_token: >-
   {{ vault_postupay_telegram_bot_token
      | default(lookup('ansible.builtin.env', 'POSTUPAY_TELEGRAM_BOT_TOKEN') | default('', true), true) }}
