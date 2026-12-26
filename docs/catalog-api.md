@@ -104,7 +104,8 @@ tier ≤ 2; ignored without a place), `q` (words in the name, short name, city o
 typo-tolerant with pg_trgm; at most 100 characters, longer is 422; only the first 5 distinct words
 are used; `%` and `_` match literally), `type` (repeatable), `base=9|11`, `budget=true` (budget places in
 the latest year), `sphere` and `subject` (repeatable, any of), `inRegion` (a region code),
-`limit` (default 50, max 200), `offset`. Order: tier, distance, `detail = full` first, name.
+`limit` (default 50, max 200), `offset` (default 0, max 10,000). Order: tier, distance,
+`detail = full` first, name.
 
 `GET /api/programs` (candidates for the recommendation; the browser computes the chance and the
 final order): `cityId`, `region`, `scope=city|own|near|all`, `level=university|college|any`

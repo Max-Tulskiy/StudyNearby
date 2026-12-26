@@ -1,6 +1,14 @@
+import pytest
+from fastapi.testclient import TestClient
+from psycopg.errors import QueryCanceled
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
+
 from app.catalog.api import SEARCH_MAX_WORDS, _subject, like_pattern, search_words
 from app.catalog.parsing import parse_years
 from app.catalog.spheres import spheres_for
+from app.db import get_session
+from app.main import create_app
 
 
 def test_spheres_cover_the_contract() -> None:
@@ -43,3 +51,29 @@ def test_like_pattern_matches_user_wildcards_literally() -> None:
 def test_superscript_digits_are_not_a_duration() -> None:
     """Found by fuzzing: '¹'.isdigit() is true, but float('¹') fails."""
     assert parse_years("¹") is None
+
+
+def test_institution_offset_above_cap_is_invalid(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://localhost/db")
+    app = create_app()
+    app.dependency_overrides[get_session] = lambda: Session()
+    client = TestClient(app, raise_server_exceptions=False)
+    response = client.get("/api/institutions", params={"offset": 10001})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["query", "offset"]
+
+
+def test_cancelled_statement_is_service_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://localhost/db")
+    app = create_app()
+
+    def cancelled_session() -> Session:
+        raise OperationalError(None, None, QueryCanceled())
+
+    app.dependency_overrides[get_session] = cancelled_session
+    response = TestClient(app, raise_server_exceptions=False).get("/api/institutions")
+    assert response.status_code == 503
+    assert response.json() == {
+        "code": "query_cancelled",
+        "message": "Запрос к базе данных отменён",
+    }

@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str
+    # The heaviest search takes about 4 s on the full catalogue on a developer machine.
+    statement_timeout_ms: int = Field(default=15000, gt=0)
     environment: str = "development"
 
 

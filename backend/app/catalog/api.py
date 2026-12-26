@@ -488,7 +488,7 @@ def list_institutions(
     subject: Annotated[list[str] | None, Query()] = None,
     inRegion: str | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=10000)] = 0,
 ) -> InstitutionList:
     query, city, user_region = _base_query(session, cityId, region)
     tier, distance, figures, budget_sum = (

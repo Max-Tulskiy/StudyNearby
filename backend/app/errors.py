@@ -2,8 +2,9 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from psycopg.errors import QueryCanceled
 from pydantic import BaseModel
-from sqlalchemy.exc import DataError
+from sqlalchemy.exc import DataError, OperationalError
 
 
 class ApiError(Exception):
@@ -25,6 +26,7 @@ class ErrorBody(BaseModel):
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     400: {"model": ErrorBody, "description": "A parameter the database cannot take"},
     404: {"model": ErrorBody, "description": "Not found"},
+    503: {"model": ErrorBody, "description": "Database statement cancelled"},
 }
 
 
@@ -43,4 +45,13 @@ def install_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=400,
             content={"code": "invalid_parameter", "message": "Некорректный параметр запроса"},
+        )
+
+    @app.exception_handler(OperationalError)
+    async def handle_operational_error(_: Request, error: OperationalError) -> JSONResponse:
+        if not isinstance(error.orig, QueryCanceled):
+            raise error
+        return JSONResponse(
+            status_code=503,
+            content={"code": "query_cancelled", "message": "Запрос к базе данных отменён"},
         )

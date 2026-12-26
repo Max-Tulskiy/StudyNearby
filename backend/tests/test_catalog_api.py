@@ -4,9 +4,12 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from psycopg.errors import QueryCanceled
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.db import get_engine
 from app.main import create_app
 from tests.database import needs_database, use_database
 from tests.seed import seed, stat
@@ -115,6 +118,21 @@ def test_lists_and_city_routes(db: tuple[Session, TestClient]) -> None:
     assert client.get("/api/cities/nearest", params={"lat": 54.5, "lon": 36.3}).status_code == 200
 
 
+def test_institution_offsets_cover_the_catalogue(db: tuple[Session, TestClient]) -> None:
+    _, client = db
+    for offset in (6150, 10000):
+        response = client.get("/api/institutions", params={"offset": offset})
+        assert response.status_code == 200, response.text
+
+
+def test_slow_statement_is_cancelled(monkeypatch: pytest.MonkeyPatch) -> None:
+    use_database(monkeypatch)
+    monkeypatch.setenv("STATEMENT_TIMEOUT_MS", "50")
+    with get_engine().connect() as connection, pytest.raises(OperationalError) as error:
+        connection.execute(text("SELECT pg_sleep(:seconds)"), {"seconds": 1})
+    assert isinstance(error.value.orig, QueryCanceled)
+
+
 def test_hidden_and_missing(db: tuple[Session, TestClient]) -> None:
     session, client = db
     source, institution, program = seed(session)
@@ -220,4 +238,4 @@ def test_error_answers_are_in_the_openapi_document(db: tuple[Session, TestClient
     _, client = db
     paths = client.get("/api/openapi.json").json()["paths"]
     answers = paths["/api/programs/{program_id}/history"]["get"]["responses"]
-    assert {"400", "404"} <= set(answers)
+    assert {"400", "404", "503"} <= set(answers)
