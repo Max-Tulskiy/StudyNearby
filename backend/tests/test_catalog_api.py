@@ -5,7 +5,7 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 from psycopg.errors import QueryCanceled
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -73,6 +73,59 @@ def test_total_places_without_budget_or_paid(db: tuple[Session, TestClient]) -> 
     }
     listing = client.get("/api/institutions")
     assert listing.json()["items"][0]["budgetPlaces"] == 0
+
+
+def test_catalogue_pages_use_bounded_statements(db: tuple[Session, TestClient]) -> None:
+    session, client = db
+    source, parent, _ = seed(session)
+    session.execute(
+        text("""
+            WITH branches AS (
+                INSERT INTO institutions (
+                    registry_key, name, type, parent_id, source_id, retrieved_at, published
+                )
+                SELECT 'branch-' || n, 'Branch ' || n, 'branch', :parent, :source, now(), true
+                FROM generate_series(1, 32) AS n
+                RETURNING id
+            ), programmes AS (
+                INSERT INTO programs (
+                    institution_id, code, level, name, source_id, retrieved_at, published
+                )
+                SELECT id, '09.03.01', 'bachelor', 'Информатика', :source, now(), true
+                FROM branches
+                RETURNING id, institution_id
+            ), pages AS (
+                INSERT INTO source_pages (institution_id, url)
+                SELECT id, 'https://example.org/' || id FROM branches
+                RETURNING id, institution_id
+            )
+            INSERT INTO admission_stats (
+                program_id, year, score_kind, budget_places, source_page_id,
+                source_id, retrieved_at, published
+            )
+            SELECT programmes.id, 2025, 'exam_sum', 20, pages.id, :source, now(), true
+            FROM programmes JOIN pages USING (institution_id)
+        """),
+        {"parent": parent, "source": source},
+    )
+    session.commit()
+    engine = get_engine()
+    statements = 0
+
+    def count_statement(*_: object) -> None:
+        nonlocal statements
+        statements += 1
+
+    event.listen(engine, "before_cursor_execute", count_statement)
+    try:
+        for path in ("/api/institutions", "/api/programs"):
+            statements = 0
+            response = client.get(path, params={"limit": 32})
+            assert response.status_code == 200, response.text
+            assert len(response.json()["items"]) == 32
+            assert statements <= 25, (path, statements)
+    finally:
+        event.remove(engine, "before_cursor_execute", count_statement)
 
 
 def test_branch_without_a_site_offers_the_heads(db: tuple[Session, TestClient]) -> None:

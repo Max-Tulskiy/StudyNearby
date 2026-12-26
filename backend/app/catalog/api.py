@@ -5,8 +5,8 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import and_, case, exists, func, literal, or_, select, union_all
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy import and_, case, exists, func, literal, or_, select, true
+from sqlalchemy.orm import Session
 
 from app.admissions.models import AdmissionStat, ExamGroup, ExamGroupSubject, SourcePage, Subject
 from app.catalog.models import FieldOfStudy, Institution, Program, Source
@@ -16,12 +16,12 @@ from app.db import get_session
 from app.errors import ERROR_RESPONSES, ApiError
 from app.geography.api import CityContractOut, city_contract
 from app.geography.models import City, Region, RegionBorder, RegionHub
-from app.provenance import published_only
+from app.provenance import ProvenanceMixin, published_only
 
 router = APIRouter(prefix="/api", tags=["catalog"], responses=ERROR_RESPONSES)
 SessionDep = Annotated[Session, Depends(get_session)]
 LEVELS = ("spo", "bachelor", "specialist")
-# Every search word adds a correlated subquery and several fuzzy predicates, so the length of
+# Every search word adds a programme lookup and several fuzzy predicates, so the length of
 # `q` and the number of distinct words that reach SQL are bounded.
 SEARCH_MAX_LENGTH = 100
 SEARCH_MAX_WORDS = 5
@@ -193,9 +193,16 @@ def _subject_matches(subjects: list[str], *, include_special: bool = False) -> A
     return or_(*conditions)
 
 
-def _source(session: Session, row: Any, page_id: int | None = None) -> SourceOut:
-    source = session.get(Source, row.source_id) if row.source_id else None
-    page = session.get(SourcePage, page_id) if page_id else None
+def _sources(session: Session, source_ids: set[int]) -> dict[int, Source]:
+    if not source_ids:
+        return {}
+    return {row.id: row for row in session.scalars(select(Source).where(Source.id.in_(source_ids)))}
+
+
+def _source(
+    row: ProvenanceMixin, sources: dict[int, Source], page: SourcePage | None = None
+) -> SourceOut:
+    source = sources.get(row.source_id) if row.source_id else None
     return SourceOut(
         url=(page.url if page else source.url if source else "") or "",
         retrievedAt=row.retrieved_at.date().isoformat() if row.retrieved_at else "",
@@ -237,50 +244,52 @@ def _distance(city: City | None) -> Any:
     )
 
 
-def _city(session: Session, institution: Institution) -> CityContractOut | None:
-    if institution.city_id is None:
-        return None
-    cache: dict[int, CityContractOut | None] = session.info.setdefault("catalog_cities", {})
-    if institution.city_id in cache:
-        return cache[institution.city_id]
-    row = session.execute(
-        select(City, Region.name).join(Region).where(City.id == institution.city_id)
-    ).first()
-    cache[institution.city_id] = city_contract(*row) if row else None
-    return cache[institution.city_id]
-
-
-def _latest_budget() -> Any:
-    latest = aliased(AdmissionStat)
-    return (
-        select(func.coalesce(func.sum(AdmissionStat.budget_places), 0))
-        .join(Program, Program.id == AdmissionStat.program_id)
-        .where(
-            Program.institution_id == Institution.id,
-            Program.active.is_(True),
-            Program.level.in_(LEVELS),
-            _visible(Program),
-            _visible(AdmissionStat),
-            AdmissionStat.year
-            == select(func.max(latest.year))
-            .where(latest.program_id == Program.id, _visible(latest))
-            .correlate(Program)
-            .scalar_subquery(),
+def _cities(session: Session, institutions: list[Institution]) -> dict[int | None, CityContractOut]:
+    ids = {row.city_id for row in institutions if row.city_id is not None}
+    if not ids:
+        return {}
+    return {
+        city.id: city_contract(city, region_name)
+        for city, region_name in session.execute(
+            select(City, Region.name).join(Region).where(City.id.in_(ids))
         )
-        .correlate(Institution)
-        .scalar_subquery()
+    }
+
+
+def _catalog_program() -> Any:
+    return and_(Program.active.is_(True), Program.level.in_(LEVELS), _visible(Program))
+
+
+def _latest_budget(institution_ids: list[int] | None = None) -> Any:
+    # Include every variant in each programme's latest visible year.
+    latest = (
+        select(
+            Program.institution_id,
+            AdmissionStat.budget_places,
+            func.rank()
+            .over(partition_by=Program.id, order_by=AdmissionStat.year.desc())
+            .label("year_rank"),
+        )
+        .join(Program, Program.id == AdmissionStat.program_id)
+        .where(_catalog_program(), _visible(AdmissionStat))
+    )
+    if institution_ids is not None:
+        latest = latest.where(Program.institution_id.in_(institution_ids))
+    stats = latest.subquery()
+    return (
+        select(stats.c.institution_id, func.sum(stats.c.budget_places).label("places"))
+        .where(stats.c.year_rank == 1)
+        .group_by(stats.c.institution_id)
     )
 
 
-def _has_figures() -> Any:
-    return exists(
-        select(AdmissionStat.id)
+def _figure_institutions() -> Any:
+    return (
+        select(Program.institution_id)
+        .select_from(AdmissionStat)
         .join(Program, Program.id == AdmissionStat.program_id)
         .where(
-            Program.institution_id == Institution.id,
-            Program.active.is_(True),
-            Program.level.in_(LEVELS),
-            _visible(Program),
+            _catalog_program(),
             _visible(AdmissionStat),
             or_(
                 AdmissionStat.budget_places.is_not(None),
@@ -290,33 +299,104 @@ def _has_figures() -> Any:
                 AdmissionStat.average_score.is_not(None),
             ),
         )
+        .distinct()
     )
 
 
-def _institution(session: Session, row: Institution) -> InstitutionOut:
-    cache: dict[int, InstitutionOut] = session.info.setdefault("catalog_institutions", {})
-    if row.id in cache:
-        return cache[row.id]
-    parent = session.get(Institution, row.parent_id) if row.parent_id else None
-    if parent is not None and (not parent.active or not parent.published):
-        parent = None
-    fields = session.scalars(
-        published_only(
-            select(FieldOfStudy.name)
-            .join(Program, Program.field_code == FieldOfStudy.code)
-            .where(
-                Program.institution_id == row.id,
-                Program.active.is_(True),
-                Program.level.in_(LEVELS),
+def _institution_directions(session: Session, ids: list[int]) -> dict[int, list[str]]:
+    names = (
+        select(Program.institution_id, FieldOfStudy.name)
+        .join(Program, Program.field_code == FieldOfStudy.code)
+        .where(Program.institution_id.in_(ids), _catalog_program(), _visible(FieldOfStudy))
+        .distinct()
+        .subquery()
+    )
+    ranked = select(
+        names.c.institution_id,
+        names.c.name,
+        func.row_number()
+        .over(partition_by=names.c.institution_id, order_by=names.c.name)
+        .label("position"),
+    ).subquery()
+    result: dict[int, list[str]] = defaultdict(list)
+    for institution_id, name in session.execute(
+        select(ranked.c.institution_id, ranked.c.name)
+        .where(ranked.c.position <= 8)
+        .order_by(ranked.c.institution_id, ranked.c.position)
+    ):
+        result[institution_id].append(name)
+    return result
+
+
+def _institution_programs(session: Session, ids: list[int]) -> dict[int, tuple[int, bool]]:
+    if not ids:
+        return {}
+    return {
+        institution_id: (count, accredited)
+        for institution_id, count, accredited in session.execute(
+            select(
+                Program.institution_id,
+                func.count().filter(Program.level.in_(LEVELS)),
+                func.bool_or(Program.accreditation_flag.is_(True)),
             )
-            .distinct()
-            .order_by(FieldOfStudy.name)
-            .limit(8),
-            Program,
-            FieldOfStudy,
+            .where(Program.institution_id.in_(ids), Program.active.is_(True), _visible(Program))
+            .group_by(Program.institution_id)
         )
-    ).all()
-    result = InstitutionOut(
+    }
+
+
+def _institutions(
+    session: Session,
+    institutions: list[Institution],
+    programs: dict[int, tuple[int, bool]],
+    figures: set[int] | None = None,
+) -> dict[int, InstitutionOut]:
+    if not institutions:
+        return {}
+    ids = [row.id for row in institutions]
+    parent_ids = {row.parent_id for row in institutions if row.parent_id}
+    parents = (
+        {
+            parent.id: parent
+            for parent in session.scalars(
+                select(Institution).where(
+                    Institution.id.in_(parent_ids),
+                    Institution.active.is_(True),
+                    Institution.published.is_(True),
+                )
+            )
+        }
+        if parent_ids
+        else {}
+    )
+    fields = _institution_directions(session, ids)
+    if figures is None:
+        figures = set(
+            session.scalars(_figure_institutions().where(Program.institution_id.in_(ids)))
+        )
+    sources = _sources(session, {row.source_id for row in institutions if row.source_id})
+    return {
+        row.id: _institution(
+            row,
+            parents.get(row.parent_id) if row.parent_id else None,
+            fields.get(row.id, []),
+            programs.get(row.id, (0, False))[1],
+            row.id in figures,
+            _source(row, sources),
+        )
+        for row in institutions
+    }
+
+
+def _institution(
+    row: Institution,
+    parent: Institution | None,
+    fields: list[str],
+    accredited: bool,
+    figures: bool,
+    source: SourceOut,
+) -> InstitutionOut:
+    return InstitutionOut(
         id=str(row.id),
         name=row.name,
         shortName=row.short_name,
@@ -330,28 +410,11 @@ def _institution(session: Session, row: Institution) -> InstitutionOut:
         if row.lat is not None and row.lon is not None
         else None,
         website=row.website,
-        accredited=bool(
-            session.scalar(
-                published_only(
-                    select(Program.id)
-                    .where(
-                        Program.institution_id == row.id,
-                        Program.active.is_(True),
-                        Program.accreditation_flag.is_(True),
-                    )
-                    .limit(1),
-                    Program,
-                )
-            )
-        ),
-        detail="full"
-        if session.scalar(select(_has_figures()).where(Institution.id == row.id))
-        else "basic",
-        knownDirections=list(fields),
-        source=_source(session, row),
+        accredited=accredited,
+        detail="full" if figures else "basic",
+        knownDirections=fields,
+        source=source,
     )
-    cache[row.id] = result
-    return result
 
 
 def _groups(session: Session, program_ids: list[int]) -> dict[int, list[ExamGroupOut]]:
@@ -398,9 +461,24 @@ def _programs(session: Session, programs: list[Program]) -> dict[str, ProgramOut
             AdmissionStat,
         )
     ).all()
-    by_variant: dict[tuple[int, str, str], list[AdmissionStat]] = defaultdict(list)
+    by_program: dict[int, dict[tuple[str, str], list[AdmissionStat]]] = defaultdict(dict)
     for stat in stats:
-        by_variant[(stat.program_id, stat.study_form, stat.entry_base)].append(stat)
+        by_program[stat.program_id].setdefault((stat.study_form, stat.entry_base), []).append(stat)
+    latest_stats = [
+        history[-1] for variants in by_program.values() for history in variants.values()
+    ]
+    source_ids = {row.source_id for row in programs if row.source_id}
+    source_ids.update(row.source_id for row in latest_stats if row.source_id)
+    sources = _sources(session, source_ids)
+    page_ids = {stat.source_page_id for stat in latest_stats if stat.source_page_id}
+    pages = (
+        {
+            page.id: page
+            for page in session.scalars(select(SourcePage).where(SourcePage.id.in_(page_ids)))
+        }
+        if page_ids
+        else {}
+    )
     fields = {
         field.code: field.name
         for field in session.scalars(
@@ -417,11 +495,10 @@ def _programs(session: Session, programs: list[Program]) -> dict[str, ProgramOut
     groups = _groups(session, ids)
     result: dict[str, ProgramOut] = {}
     for program in programs:
-        keys = [key for key in by_variant if key[0] == program.id]
-        if not keys:
-            keys = [(program.id, "full_time", "grade9" if program.level == "spo" else "any")]
-        for _, form, base in keys:
-            history = by_variant.get((program.id, form, base), [])
+        variants = by_program.get(program.id)
+        if not variants:
+            variants = {("full_time", "grade9" if program.level == "spo" else "any"): []}
+        for (form, base), history in variants.items():
             latest = history[-1] if history else None
             variant_id = f"{program.id}-{FORMS[form]}-{base}"
             result[variant_id] = ProgramOut(
@@ -455,7 +532,9 @@ def _programs(session: Session, programs: list[Program]) -> dict[str, ProgramOut
                 ],
                 tuition=latest.tuition if latest else None,
                 source=_source(
-                    session, latest or program, latest.source_page_id if latest else None
+                    latest or program,
+                    sources,
+                    pages.get(latest.source_page_id) if latest and latest.source_page_id else None,
                 ),
             )
     return result
@@ -491,12 +570,8 @@ def list_institutions(
     offset: Annotated[int, Query(ge=0, le=10000)] = 0,
 ) -> InstitutionList:
     query, city, user_region = _base_query(session, cityId, region)
-    tier, distance, figures, budget_sum = (
-        _tier(user_region),
-        _distance(city),
-        _has_figures(),
-        _latest_budget(),
-    )
+    tier = _tier(user_region)
+    budget_sum = literal(None)
     if user_region and scope in ("own", "near"):
         query = query.where(tier <= (0 if scope == "own" else 2))
     if type:
@@ -504,23 +579,31 @@ def list_institutions(
     if inRegion:
         query = query.where(func.coalesce(Institution.region_code, City.region_code) == inRegion)
     if budget:
+        budgets = _latest_budget().subquery()
+        budget_sum = budgets.c.places
+        query = query.join(budgets, budgets.c.institution_id == Institution.id)
         query = query.where(budget_sum > 0)
     if q:
+        # Materialize the distinct names before applying fuzzy predicates.
+        names = (
+            select(Program.name)
+            .where(_catalog_program())
+            .distinct()
+            .cte("program_names")
+            .prefix_with("MATERIALIZED")
+        )
         for word in search_words(q):
             pattern = like_pattern(word)
-            program_match = exists(
-                published_only(
-                    select(Program.id).where(
-                        Program.institution_id == Institution.id,
-                        Program.active.is_(True),
-                        Program.level.in_(LEVELS),
-                        or_(
-                            Program.name.ilike(pattern, escape="\\"),
-                            func.similarity(Program.name, word) > 0.2,
-                        ),
-                    ),
-                    Program,
+            matching_names = select(names.c.name).where(
+                or_(
+                    names.c.name.ilike(pattern, escape="\\"),
+                    func.similarity(names.c.name, word) > 0.2,
                 )
+            )
+            matching_institutions = (
+                select(Program.institution_id)
+                .where(_catalog_program(), Program.name.in_(matching_names))
+                .distinct()
             )
             query = query.where(
                 or_(
@@ -533,7 +616,7 @@ def list_institutions(
                     City.name_normalized.ilike(pattern, escape="\\"),
                     func.similarity(Institution.name, word) > 0.2,
                     func.similarity(Institution.short_name, word) > 0.2,
-                    program_match,
+                    Institution.id.in_(matching_institutions),
                 )
             )
     if base or sphere or subject:
@@ -590,44 +673,69 @@ def list_institutions(
                 )
             )
         query = query.where(exists(matching))
-    total = session.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
-    rows = session.execute(
-        query.add_columns(
-            tier.label("tier"),
-            distance.label("distance"),
-            figures.label("figures"),
-            budget_sum.label("budget"),
+    matching_ids = query.with_only_columns(
+        Institution.id, tier.label("tier"), budget_sum.label("budget")
+    ).cte("matching_institutions")
+    total = select(func.count().label("total")).select_from(matching_ids).subquery()
+    distance = _distance(city).label("distance")
+    figures = Institution.id.in_(_figure_institutions()).label("figures")
+    page = (
+        select(
+            Institution.id,
+            Institution.name,
+            matching_ids.c.tier,
+            distance,
+            figures,
+            matching_ids.c.budget,
         )
-        .order_by(tier, distance.nulls_last(), figures.desc(), Institution.name, Institution.id)
+        .join(matching_ids, matching_ids.c.id == Institution.id)
+        .outerjoin(City, City.id == Institution.city_id)
+        .order_by(
+            matching_ids.c.tier,
+            distance.nulls_last(),
+            figures.desc(),
+            Institution.name,
+            Institution.id,
+        )
         .limit(limit)
         .offset(offset)
-    ).all()
-    items = []
-    for institution, rank, km, _, places in rows:
-        count = (
-            session.scalar(
-                published_only(
-                    select(func.count(Program.id)).where(
-                        Program.institution_id == institution.id,
-                        Program.active.is_(True),
-                        Program.level.in_(LEVELS),
-                    ),
-                    Program,
-                )
-            )
-            or 0
+        .subquery()
+    )
+    # The count still has one row when the requested offset is past the end.
+    rows = session.execute(
+        select(
+            total.c.total, Institution, page.c.tier, page.c.distance, page.c.figures, page.c.budget
         )
-        items.append(
+        .select_from(total)
+        .outerjoin(page, true())
+        .outerjoin(Institution, Institution.id == page.c.id)
+        .order_by(
+            page.c.tier, page.c.distance.nulls_last(), page.c.figures.desc(), page.c.name, page.c.id
+        )
+    ).all()
+    institutions = [row[1] for row in rows if row[1] is not None]
+    ids = [row.id for row in institutions]
+    program_info = _institution_programs(session, ids)
+    output = _institutions(
+        session, institutions, program_info, {row[1].id for row in rows if row.figures}
+    )
+    cities = _cities(session, institutions)
+    budgets_by_id = dict(session.execute(_latest_budget(ids)).all()) if ids and not budget else {}
+    return InstitutionList(
+        total=rows[0].total,
+        items=[
             InstitutionSummary(
-                institution=_institution(session, institution),
-                city=_city(session, institution),
+                institution=output[institution.id],
+                city=cities.get(institution.city_id),
                 tier=rank,
                 distanceKm=round(km, 1) if km is not None else None,
-                programCount=count,
-                budgetPlaces=int(places),
+                programCount=program_info.get(institution.id, (0, False))[0],
+                budgetPlaces=int((places if budget else budgets_by_id.get(institution.id)) or 0),
             )
-        )
-    return InstitutionList(total=total, items=items)
+            for _, institution, rank, km, _, places in rows
+            if institution is not None
+        ],
+    )
 
 
 @router.get("/institutions/{institution_id}")
@@ -655,38 +763,22 @@ def get_institution(institution_id: int, session: SessionDep) -> InstitutionDeta
         )
     ).all()
     return InstitutionDetail(
-        institution=_institution(session, institution),
-        city=_city(session, institution),
+        institution=_institutions(
+            session, [institution], _institution_programs(session, [institution.id])
+        )[institution.id],
+        city=_cities(session, [institution]).get(institution.city_id),
         programs=list(_programs(session, list(programs)).values()),
     )
 
 
-def _variants() -> Any:
-    stats = (
-        select(
-            AdmissionStat.program_id.label("program_id"),
-            AdmissionStat.study_form.label("form"),
-            AdmissionStat.entry_base.label("base"),
-        )
-        .where(_visible(AdmissionStat))
-        .distinct()
-    )
-    fallback = published_only(
-        select(
-            Program.id.label("program_id"),
-            literal("full_time").label("form"),
-            case((Program.level == "spo", "grade9"), else_="any").label("base"),
-        ).where(
-            ~exists(
-                published_only(
-                    select(AdmissionStat.id).where(AdmissionStat.program_id == Program.id),
-                    AdmissionStat,
-                )
-            )
-        ),
-        Program,
-    )
-    return union_all(stats, fallback).subquery()
+def _variants(budget: bool) -> Any:
+    keys = (AdmissionStat.program_id, AdmissionStat.study_form, AdmissionStat.entry_base)
+    stats = select(*keys).where(_visible(AdmissionStat))
+    if budget:
+        latest_year = func.max(AdmissionStat.year)
+        latest_budget_year = latest_year.filter(AdmissionStat.budget_places > 0)
+        return stats.group_by(*keys).having(latest_budget_year == latest_year).subquery()
+    return stats.distinct().subquery()
 
 
 @router.get("/programs")
@@ -703,13 +795,39 @@ def list_programs(
     inRegion: str | None = None,
     limit: Annotated[int, Query(ge=1, le=1000)] = 300,
 ) -> ProgramList:
-    variants = _variants()
-    query, city, user_region = _base_query(session, cityId, region)
+    places, city, user_region = _base_query(session, cityId, region)
     tier, distance = _tier(user_region), _distance(city)
+    if inRegion:
+        places = places.where(func.coalesce(Institution.region_code, City.region_code) == inRegion)
+    if user_region and scope in ("own", "near"):
+        places = places.where(tier <= (0 if scope == "own" else 2))
+    if city is not None and scope == "city":
+        places = places.where(Institution.city_id == city.id)
+    locations = places.with_only_columns(
+        Institution.id, tier.label("tier"), distance.label("distance")
+    ).cte("locations")
+    if city is not None:
+        # Distance depends on the institution, so calculate it before joining programmes.
+        locations = locations.prefix_with("MATERIALIZED")
+
+    variants = _variants(budget)
+    study_form = func.coalesce(variants.c.study_form, "full_time")
+    entry_base = func.coalesce(
+        variants.c.entry_base, case((Program.level == "spo", "grade9"), else_="any")
+    )
+    has_history = variants.c.program_id.is_not(None)
     query = (
-        query.join(Program, Program.institution_id == Institution.id)
-        .join(variants, variants.c.program_id == Program.id)
-        .where(Program.active.is_(True), Program.level.in_(LEVELS), _visible(Program))
+        select(
+            Program.id,
+            study_form.label("form"),
+            entry_base.label("base"),
+            locations.c.tier,
+            locations.c.distance,
+            func.count().over().label("total"),
+        )
+        .join(locations, locations.c.id == Program.institution_id)
+        .join(variants, variants.c.program_id == Program.id, isouter=not budget)
+        .where(_catalog_program())
     )
     if level == "university":
         query = query.where(Program.level.in_(("bachelor", "specialist")))
@@ -717,40 +835,10 @@ def list_programs(
         query = query.where(Program.level == "spo")
     if base:
         query = query.where(
-            variants.c.base == "grade9" if base == 9 else variants.c.base.in_(("grade11", "any"))
+            entry_base == "grade9" if base == 9 else entry_base.in_(("grade11", "any"))
         )
     if form:
-        query = query.where(variants.c.form == REVERSE_FORMS.get(form, form))
-    if inRegion:
-        query = query.where(func.coalesce(Institution.region_code, City.region_code) == inRegion)
-    if user_region and scope in ("own", "near"):
-        query = query.where(tier <= (0 if scope == "own" else 2))
-    if city is not None and scope == "city":
-        query = query.where(Institution.city_id == city.id)
-    latest = aliased(AdmissionStat)
-    latest_year = (
-        select(func.max(latest.year))
-        .where(
-            latest.program_id == Program.id,
-            latest.study_form == variants.c.form,
-            latest.entry_base == variants.c.base,
-            _visible(latest),
-        )
-        .correlate(Program, variants)
-        .scalar_subquery()
-    )
-    latest_stat = published_only(
-        select(AdmissionStat.id).where(
-            AdmissionStat.program_id == Program.id,
-            AdmissionStat.study_form == variants.c.form,
-            AdmissionStat.entry_base == variants.c.base,
-            AdmissionStat.year == latest_year,
-        ),
-        AdmissionStat,
-    )
-    has_history = exists(latest_stat)
-    if budget:
-        query = query.where(exists(latest_stat.where(AdmissionStat.budget_places > 0)))
+        query = query.where(study_form == REVERSE_FORMS.get(form, form))
     if subject:
         missing = published_only(
             select(ExamGroup.id).where(
@@ -767,35 +855,69 @@ def list_programs(
             ExamGroup,
         )
         query = query.where(~exists(missing))
-    total = session.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
-    rows = session.execute(
-        query.add_columns(
-            Program,
-            variants.c.form,
-            variants.c.base,
-            tier.label("tier"),
-            distance.label("distance"),
-            has_history.label("history"),
+    page = (
+        query.add_columns(Program.name.label("name"), has_history.label("history"))
+        .order_by(
+            locations.c.tier,
+            locations.c.distance.nulls_last(),
+            has_history.desc(),
+            Program.name,
+            Program.id,
+            # Variants of the same programme otherwise tie at the page boundary.
+            study_form,
+            entry_base,
         )
-        .order_by(tier, distance.nulls_last(), has_history.desc(), Program.name, Program.id)
         .limit(limit)
+        .subquery()
+    )
+    rows = session.execute(
+        select(
+            Program,
+            Institution,
+            page.c.form,
+            page.c.base,
+            page.c.tier,
+            page.c.distance,
+            page.c.total,
+        )
+        .select_from(page)
+        .join(Program, Program.id == page.c.id)
+        .join(Institution, Institution.id == Program.institution_id)
+        .order_by(
+            page.c.tier,
+            page.c.distance.nulls_last(),
+            page.c.history.desc(),
+            page.c.name,
+            page.c.id,
+            page.c.form,
+            page.c.base,
+        )
     ).all()
-    output = _programs(session, list({program.id: program for _, program, *_ in rows}.values()))
+    if not rows:
+        return ProgramList(total=0, items=[])
+    programs = {program.id: program for program, *_ in rows}
+    institutions = {institution.id: institution for _, institution, *_ in rows}
+    institution_rows = list(institutions.values())
+    institution_output = _institutions(
+        session, institution_rows, _institution_programs(session, list(institutions))
+    )
+    cities = _cities(session, institution_rows)
+    output = _programs(session, list(programs.values()))
     items = []
-    for institution, program, study_form, entry_base, rank, km, _ in rows:
-        key = f"{program.id}-{FORMS[study_form]}-{entry_base}"
+    for program, institution, form, base, rank, km, _ in rows:
+        key = f"{program.id}-{FORMS[form]}-{base}"
         item = output.get(key)
         if item:
             items.append(
                 ProgramItem(
                     program=item,
-                    institution=_institution(session, institution),
-                    city=_city(session, institution),
+                    institution=institution_output[institution.id],
+                    city=cities.get(institution.city_id),
                     tier=rank,
                     distanceKm=round(km, 1) if km is not None else None,
                 )
             )
-    return ProgramList(total=total, items=items)
+    return ProgramList(total=rows[0].total, items=items)
 
 
 @router.get("/programs/{variant_id}")
@@ -833,6 +955,8 @@ def get_program(variant_id: str, session: SessionDep) -> ProgramDetail:
         raise ApiError(404, "program_not_found", "Программа не найдена")
     return ProgramDetail(
         program=output,
-        institution=_institution(session, institution),
-        city=_city(session, institution),
+        institution=_institutions(
+            session, [institution], _institution_programs(session, [institution.id])
+        )[institution.id],
+        city=_cities(session, [institution]).get(institution.city_id),
     )
