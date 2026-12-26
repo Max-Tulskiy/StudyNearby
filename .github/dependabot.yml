@@ -15,6 +15,10 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    ignore:
+      # The types follow the Node major the project builds with (frontend/Dockerfile).
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
     groups:
       frontend:
         update-types: [minor, patch]
@@ -30,6 +34,12 @@ updates:
       # supported until November 2028. Minor releases still come.
       - dependency-name: postgres
         update-types: [version-update:semver-major]
+      # A new Node major or Python minor is a platform change: moved on purpose, together with CI and
+      # the version in pyproject.toml. Patches (and Node minors) still come.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
       images:
         update-types: [minor, patch]
