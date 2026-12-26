@@ -26,4 +26,10 @@ describe('compare list', () => {
     addToCompare('x')
     expect(JSON.parse(localStorage.getItem('postupay.compare')!).data).toEqual(['x'])
   })
+  it('does not bring back a deleted list when adding a programme before the storage event', () => {
+    addToCompare('old')
+    localStorage.removeItem('postupay.compare')
+    expect(addToCompare('new')).toBe('added')
+    expect(compareStore.get()).toEqual(['new'])
+  })
 })

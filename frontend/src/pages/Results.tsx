@@ -39,7 +39,7 @@ function placeLabel(relocate: Relocate, cityName?: string, regionName?: string) 
 function Tune({ open, onClose }: { open: boolean; onClose: () => void }) {
   const p = useProfile()
   const hasPlace = Boolean(p.cityId || p.regionCode)
-  const set = (patch: Partial<typeof p.priorities>) => updateProfile({ priorities: { ...p.priorities, ...patch } })
+  const toggleBudget = () => updateProfile(({ priorities }) => ({ priorities: { ...priorities, budgetOnly: !priorities.budgetOnly } }))
   return (
     <Modal open={open} onClose={onClose} variant="sheet" label="Параметры подбора">
       <div className="sheet-head">
@@ -60,7 +60,7 @@ function Tune({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
         ) : null}
         <div className="card col" style={{ padding: '0 16px' }}>
-          <div className="swrow"><span className="b f1" id="t-b">Только бюджетные места</span><button type="button" role="switch" aria-checked={p.priorities.budgetOnly} aria-labelledby="t-b" className={`sw ${p.priorities.budgetOnly ? 'on' : ''}`} onClick={() => set({ budgetOnly: !p.priorities.budgetOnly })} /></div>
+          <div className="swrow"><span className="b f1" id="t-b">Только бюджетные места</span><button type="button" role="switch" aria-checked={p.priorities.budgetOnly} aria-labelledby="t-b" className={`sw ${p.priorities.budgetOnly ? 'on' : ''}`} onClick={toggleBudget} /></div>
         </div>
         <Link to="/wizard" className="lnk">Изменить ответы анкеты</Link>
       </div>
@@ -141,7 +141,7 @@ export function Results() {
               </button>
             ) : null}
             {profile.priorities.budgetOnly ? (
-              <button type="button" className="card rw g12" onClick={() => updateProfile({ priorities: { ...profile.priorities, budgetOnly: false } })} style={{ textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
+              <button type="button" className="card rw g12" onClick={() => updateProfile(({ priorities }) => ({ priorities: { ...priorities, budgetOnly: false } }))} style={{ textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
                 <span className="b f1" style={{ fontWeight: 650 }}>Показать и платные места</span>
               </button>
             ) : null}

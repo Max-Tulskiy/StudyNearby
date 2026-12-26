@@ -12,22 +12,23 @@ export function TestPage() {
   const toast = useToast()
   const profile = useProfile()
   const [answers, setAnswers] = useState<Answer[]>([])
-  const [showResult, setShowResult] = useState(Boolean(profile.aptitude) && answers.length === 0)
-  const finished = answers.length >= questions.length
+  const [showResult, setShowResult] = useState(Boolean(profile.aptitude))
   const index = answers.length
 
   const result = profile.aptitude
   function answer(a: Answer) {
     const next = [...answers, a]
-    setAnswers(next)
     if (next.length >= questions.length) {
       const scores = score(next)
       updateProfile({ aptitude: { scores, leaders: leaders(scores) } })
+      setAnswers([])
       setShowResult(true)
+    } else {
+      setAnswers(next)
     }
   }
 
-  if ((finished || showResult) && result) {
+  if (showResult && result) {
     return (
       <>
         <header className="wz-top"><div className="rw">
@@ -57,7 +58,13 @@ export function TestPage() {
             className="btn btn-p"
             onClick={() => {
               const add = result.leaders.flatMap((id) => types[id].spheres)
-              updateProfile({ spheres: Array.from(new Set([...profile.spheres, ...add])) })
+              let applied = false
+              updateProfile(({ aptitude, spheres }) => {
+                if (aptitude !== result) return
+                applied = true
+                return { spheres: Array.from(new Set([...spheres, ...add])) }
+              })
+              if (!applied) return
               toast(`Добавили в интересы: ${Array.from(new Set(add)).map((s) => sphereNames[s]).join(', ')}`)
               navigate(-1)
             }}

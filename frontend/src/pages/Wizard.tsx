@@ -62,7 +62,7 @@ function LevelStep() {
 
 const allSubjects = Object.keys(subjectNames) as SubjectId[]
 
-function ExamRow({ entry, onChange, onRemove }: { entry: ExamEntry; onChange: (e: ExamEntry) => void; onRemove: () => void }) {
+function ExamRow({ entry, onChange, onRemove }: { entry: ExamEntry; onChange: (patch: Partial<ExamEntry>) => void; onRemove: () => void }) {
   const [raw, setRaw] = useState(entry.score === undefined ? '' : String(entry.score))
   const invalid = raw !== '' && !(/^\d{1,3}$/.test(raw) && Number(raw) <= 100)
   const name = subjectNames[entry.subject]
@@ -74,8 +74,8 @@ function ExamRow({ entry, onChange, onRemove }: { entry: ExamEntry; onChange: (e
       </div>
       <div className="rw g12" style={{ alignItems: 'flex-end' }}>
         <div className="seg f1" role="group" aria-label={`${name}: сдал или планирую`}>
-          <button type="button" className={entry.kind === 'taken' ? 'on' : ''} aria-pressed={entry.kind === 'taken'} onClick={() => onChange({ ...entry, kind: 'taken' })}>Сдал</button>
-          <button type="button" className={entry.kind === 'planned' ? 'on' : ''} aria-pressed={entry.kind === 'planned'} onClick={() => onChange({ ...entry, kind: 'planned' })}>Планирую</button>
+          <button type="button" className={entry.kind === 'taken' ? 'on' : ''} aria-pressed={entry.kind === 'taken'} onClick={() => onChange({ kind: 'taken' })}>Сдал</button>
+          <button type="button" className={entry.kind === 'planned' ? 'on' : ''} aria-pressed={entry.kind === 'planned'} onClick={() => onChange({ kind: 'planned' })}>Планирую</button>
         </div>
         <div className="fld" style={{ width: 84 }}>
           <label className="xs mu" htmlFor={`score-${entry.subject}`}>{entry.kind === 'taken' ? 'Балл' : 'Ожидаю'}</label>
@@ -91,7 +91,7 @@ function ExamRow({ entry, onChange, onRemove }: { entry: ExamEntry; onChange: (e
               setRaw(v)
               const ok = v !== '' && /^\d{1,3}$/.test(v) && Number(v) <= 100
               // An invalid value must never stay stored from an earlier keystroke.
-              onChange({ ...entry, score: ok ? Number(v) : undefined })
+              onChange({ score: ok ? Number(v) : undefined })
             }}
           />
         </div>
@@ -105,15 +105,16 @@ function ExamsStep() {
   const p = useProfile()
   const [picker, setPicker] = useState(false)
   const free = allSubjects.filter((s) => !p.exams.some((e) => e.subject === s))
-  const set = (exams: ExamEntry[]) => updateProfile({ exams })
   return (
     <div className="col g12">
       {p.exams.map((e) => (
         <ExamRow
           key={e.subject}
           entry={e}
-          onChange={(next) => set(p.exams.map((x) => (x.subject === e.subject ? next : x)))}
-          onRemove={() => set(p.exams.filter((x) => x.subject !== e.subject))}
+          onChange={(patch) => updateProfile(({ exams }) => exams.some((x) => x.subject === e.subject)
+            ? { exams: exams.map((x) => x.subject === e.subject ? { ...x, ...patch } : x) }
+            : undefined)}
+          onRemove={() => updateProfile(({ exams }) => ({ exams: exams.filter((x) => x.subject !== e.subject) }))}
         />
       ))}
       <button type="button" className="btn btn-o w100" onClick={() => setPicker(true)} disabled={free.length === 0}><Icon as={IPlus} />Добавить предмет</button>
@@ -124,7 +125,10 @@ function ExamsStep() {
         <div className="sheet-head"><h2 className="t3">Добавить предмет</h2><button type="button" className="ib" aria-label="Закрыть" onClick={() => setPicker(false)}><Icon as={IX} /></button></div>
         <div className="sheet-body">
           {free.map((s) => (
-            <button key={s} type="button" className="opt" onClick={() => { set([...p.exams, { subject: s, kind: 'planned' }]); setPicker(false) }}>
+            <button key={s} type="button" className="opt" onClick={() => {
+              updateProfile(({ exams }) => exams.some((x) => x.subject === s) ? undefined : { exams: [...exams, { subject: s, kind: 'planned' }] })
+              setPicker(false)
+            }}>
               {subjectNames[s]}
             </button>
           ))}
@@ -137,18 +141,19 @@ function ExamsStep() {
 function CertStep() {
   const p = useProfile()
   const value = p.certAvg ?? 4
-  const set = (v: number) => updateProfile({ certAvg: Math.min(5, Math.max(3, Math.round(v * 10) / 10)) })
+  const rounded = (v: number) => Math.min(5, Math.max(3, Math.round(v * 10) / 10))
+  const adjust = (by: number) => updateProfile(({ certAvg }) => ({ certAvg: rounded((certAvg ?? 4) + by) }))
   return (
     <div className="col g12">
       <div className="card col g12" style={{ alignItems: 'center' }}>
         <output className="num" style={{ fontSize: 56, fontWeight: 750, lineHeight: 1 }} aria-live="polite">{p.certAvg === undefined ? '—' : num(value)}</output>
         <label htmlFor="cert" className="sm mu">Средний балл, от 3,0 до 5,0</label>
-        <input id="cert" type="range" min={3} max={5} step={0.1} value={value} onChange={(e) => set(Number(e.target.value))} aria-valuetext={num(value)} />
+        <input id="cert" type="range" min={3} max={5} step={0.1} value={value} onChange={(e) => updateProfile({ certAvg: rounded(Number(e.target.value)) })} aria-valuetext={num(value)} />
         <div className="rw sb w100 xs mu num"><span>3,0</span><span>3,5</span><span>4,0</span><span>4,5</span><span>5,0</span></div>
       </div>
       <div className="stepper">
-        <button type="button" className="btn btn-s" onClick={() => set(value - 0.1)}>−0,1</button>
-        <button type="button" className="btn btn-s" onClick={() => set(value + 0.1)}>+0,1</button>
+        <button type="button" className="btn btn-s" onClick={() => adjust(-0.1)}>−0,1</button>
+        <button type="button" className="btn btn-s" onClick={() => adjust(0.1)}>+0,1</button>
       </div>
       <p className="sm mu">Для колледжей это главный показатель при поступлении.</p>
     </div>
@@ -157,7 +162,9 @@ function CertStep() {
 
 function AchStep() {
   const p = useProfile()
-  const toggle = (id: string) => updateProfile({ achievements: p.achievements.includes(id) ? p.achievements.filter((x) => x !== id) : [...p.achievements, id] })
+  const toggle = (id: string) => updateProfile(({ achievements }) => ({
+    achievements: achievements.includes(id) ? achievements.filter((x) => x !== id) : [...achievements, id],
+  }))
   return (
     <div className="col g8" role="group" aria-label="Достижения">
       {achievementList.map((a) => {
@@ -179,7 +186,9 @@ function AchStep() {
 
 function SpheresStep() {
   const p = useProfile()
-  const toggle = (s: Sphere) => updateProfile({ spheres: p.spheres.includes(s) ? p.spheres.filter((x) => x !== s) : [...p.spheres, s] })
+  const toggle = (s: Sphere) => updateProfile(({ spheres }) => ({
+    spheres: spheres.includes(s) ? spheres.filter((x) => x !== s) : [...spheres, s],
+  }))
   return (
     <div className="col g16">
       <div className="rw wrap g8" role="group" aria-label="Сферы интересов">
@@ -213,7 +222,7 @@ function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle:
 function PrioStep() {
   const p = useProfile()
   const pr = p.priorities
-  const set = (patch: Partial<typeof pr>) => updateProfile({ priorities: { ...pr, ...patch } })
+  const set = (patch: Partial<typeof pr>) => updateProfile(({ priorities }) => ({ priorities: { ...priorities, ...patch } }))
   const forms: { id: FormPref; label: string }[] = [{ id: 'full', label: 'Очная' }, { id: 'part', label: 'Очно-заочная' }, { id: 'any', label: 'Любая' }]
   return (
     <div className="col g16">

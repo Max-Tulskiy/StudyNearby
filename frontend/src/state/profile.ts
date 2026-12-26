@@ -104,12 +104,17 @@ export function migrateProfile(stored: unknown): Profile {
   return profile
 }
 
-export const profileStore = createStore<Profile>('postupay.profile', emptyProfile)
-profileStore.set(migrateProfile(profileStore.get()))
+const emptyProfileJson = JSON.stringify(emptyProfile)
+export const hasProfileData = (profile: Profile) => JSON.stringify(profile) !== emptyProfileJson
+
+export const profileStore = createStore('postupay.profile', emptyProfile, 1, migrateProfile)
 export const useProfile = () => useStore(profileStore)
 
-export function updateProfile(patch: Partial<Profile>) {
-  profileStore.set((p) => ({ ...p, ...patch }))
+export function updateProfile(patch: Partial<Profile> | ((profile: Profile) => Partial<Profile> | undefined)) {
+  profileStore.set((p) => {
+    const changes = typeof patch === 'function' ? patch(p) : patch
+    return changes ? { ...p, ...changes } : p
+  })
 }
 
 /** A new pass of the questionnaire starts from empty answers: an answer left from the previous

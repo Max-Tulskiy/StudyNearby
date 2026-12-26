@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchCity, loadReference } from './data/api'
 import { ErrorView } from './ui/States'
 import { useEffect } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { Flow, Shell } from './layout/Shell'
 import { Articles, ArticlePage } from './pages/Articles'
 import { CityPage } from './pages/City'
@@ -44,26 +44,29 @@ function ScrollToTop() {
 export default function App() {
   const profile = useProfile()
   const startup = useQuery({ queryKey: ['reference', profile.cityId], queryFn: async () => { await loadReference(); if (profile.cityId) await fetchCity(profile.cityId); return true } })
-  if (startup.isPending) return <main className="page"><LoadingList /></main>
-  if (startup.isError) return <main className="page"><ErrorView onRetry={() => startup.refetch()} /></main>
+  const startupView = startup.isPending ? <main className="page"><LoadingList /></main>
+    : startup.isError ? <main className="page"><ErrorView onRetry={() => startup.refetch()} /></main>
+    : null
   return (
     <>
     <ScrollToTop />
     <Routes>
       <Route element={<Shell />}>
-        <Route index element={<Start />} />
-        <Route path="search" element={<Search />} />
-        <Route path="map" element={<Suspense fallback={<main className="page"><LoadingList /></main>}><MapPage /></Suspense>} />
-        <Route path="compare" element={<Compare />} />
         <Route path="more" element={<More />} />
-        <Route path="program/:id" element={<ProgramPage />} />
-        <Route path="institution/:id" element={<InstitutionPage />} />
-        <Route path="articles" element={<Articles />} />
-        <Route path="articles/:slug" element={<ArticlePage />} />
-        <Route path="open-days" element={<OpenDays />} />
-        <Route path="privacy" element={<Privacy />} />
+        <Route element={startupView ?? <Outlet />}>
+          <Route index element={<Start />} />
+          <Route path="search" element={<Search />} />
+          <Route path="map" element={<Suspense fallback={<main className="page"><LoadingList /></main>}><MapPage /></Suspense>} />
+          <Route path="compare" element={<Compare />} />
+          <Route path="program/:id" element={<ProgramPage />} />
+          <Route path="institution/:id" element={<InstitutionPage />} />
+          <Route path="articles" element={<Articles />} />
+          <Route path="articles/:slug" element={<ArticlePage />} />
+          <Route path="open-days" element={<OpenDays />} />
+          <Route path="privacy" element={<Privacy />} />
+        </Route>
       </Route>
-      <Route element={<Flow />}>
+      <Route element={startupView ?? <Flow />}>
         <Route path="city" element={<CityPage />} />
         <Route path="wizard" element={<Wizard />} />
         <Route path="test" element={<TestPage />} />

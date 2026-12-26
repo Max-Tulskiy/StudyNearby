@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 export type Store<T> = {
   get: () => T
   set: (next: T | ((prev: T) => T)) => void
-  reset: () => void
+  reset: () => boolean
   subscribe: (listener: () => void) => () => void
 }
 
@@ -12,25 +12,32 @@ export type Store<T> = {
  * Storage can be blocked (private windows), so every access is guarded and
  * the store keeps working in memory.
  */
-export function createStore<T>(key: string, initial: T, version = 1): Store<T> {
+export function createStore<T>(key: string, initial: T, version = 1, restore?: (data: unknown) => T): Store<T> {
   const listeners = new Set<() => void>()
+  let current = initial
+  let stored: string | null | undefined
 
-  function load(): T {
+  function refresh() {
     try {
       const raw = localStorage.getItem(key)
-      if (!raw) return initial
+      if (raw === stored) return
+      stored = raw
+      current = initial
+      if (!raw) return
       const parsed = JSON.parse(raw) as { v: number; data: T }
-      return parsed.v === version ? parsed.data : initial
+      if (parsed.v === version && parsed.data !== undefined) current = restore ? restore(parsed.data) : parsed.data
     } catch {
-      return initial
+      // Storage may be blocked or the saved value may be corrupt.
     }
   }
 
-  let current = load()
+  refresh()
 
   function persist() {
     try {
-      localStorage.setItem(key, JSON.stringify({ v: version, data: current }))
+      const raw = JSON.stringify({ v: version, data: current })
+      localStorage.setItem(key, raw)
+      stored = raw
     } catch {
       // keep working in memory
     }
@@ -40,21 +47,44 @@ export function createStore<T>(key: string, initial: T, version = 1): Store<T> {
     for (const listener of listeners) listener()
   }
 
+  function sync() {
+    const previous = current
+    refresh()
+    if (!Object.is(current, previous)) emit()
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (event) => {
+      if (event.storageArea === localStorage && (event.key === key || event.key === null)) sync()
+    })
+    window.addEventListener('pageshow', sync)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') sync()
+    })
+  }
+
   return {
     get: () => current,
     set(next) {
-      current = typeof next === 'function' ? (next as (prev: T) => T)(current) : next
-      persist()
+      // A write can happen before another tab's storage event arrives.
+      refresh()
+      const value = typeof next === 'function' ? (next as (prev: T) => T)(current) : next
+      if (!Object.is(value, current)) {
+        current = value
+        persist()
+      }
       emit()
     },
     reset() {
-      current = initial
       try {
         localStorage.removeItem(key)
       } catch {
-        // ignore
+        return false
       }
+      stored = null
+      current = initial
       emit()
+      return true
     },
     subscribe(listener) {
       listeners.add(listener)

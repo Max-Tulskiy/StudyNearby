@@ -8,13 +8,13 @@ import { compareStore } from '../state/compare'
 import { emptyProfile, profileStore, type Profile } from '../state/profile'
 import { ToastProvider } from '../ui/Toast'
 
-export function renderApp(path = '/', profile?: Partial<Profile>) {
+export function renderApp(path = '/', profile?: Partial<Profile>, referenceReady = true) {
   profileStore.set({ ...emptyProfile, ...profile })
   compareStore.set([])
   regions.forEach((r) => regionMap.set(r.code, r))
   cities.forEach(rememberCity)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(['reference', profile?.cityId], true)
+  if (referenceReady) client.setQueryData(['reference', profile?.cityId], true)
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>

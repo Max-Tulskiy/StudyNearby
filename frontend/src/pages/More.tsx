@@ -5,8 +5,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { getCity, getRegion } from '../data/api'
 import { sphereNames, subjectNames } from '../data/labels'
 import { num } from '../lib/format'
-import { compareStore } from '../state/compare'
-import { profileStore, statusLabels, useProfile } from '../state/profile'
+import { compareStore, useCompare } from '../state/compare'
+import { hasProfileData, profileStore, statusLabels, useProfile } from '../state/profile'
 import { applyTheme, readTheme, saveTheme, type Theme } from '../theme/theme'
 import { Icon } from '../ui/Icon'
 import { IEdit, IMonitor, IMoon, IRight, IShield, ISun, ITrash, IBook, ICalendar } from '../ui/icons'
@@ -104,13 +104,18 @@ export function MyData() {
 export function More() {
   const navigate = useNavigate()
   const toast = useToast()
-  const [confirm, setConfirm] = useState(false)
+  const [confirm, setConfirm] = useState<'ready' | 'failed' | null>(null)
   const profile = useProfile()
+  const compare = useCompare()
 
   function erase() {
-    profileStore.reset()
-    compareStore.reset()
-    setConfirm(false)
+    const profileDeleted = profileStore.reset()
+    const compareDeleted = compareStore.reset()
+    if (!profileDeleted || !compareDeleted) {
+      setConfirm('failed')
+      return
+    }
+    setConfirm(null)
     toast('Данные удалены из этого браузера')
   }
 
@@ -161,16 +166,17 @@ export function More() {
         </Link>
       </section>
 
-      <button type="button" className="btn btn-do w100" onClick={() => setConfirm(true)} disabled={!profile.answered && !profile.cityId && profile.exams.length === 0}>
+      <button type="button" className="btn btn-do w100" onClick={() => setConfirm('ready')} disabled={!hasProfileData(profile) && compare.length === 0}>
         <Icon as={ITrash} />Удалить мои данные
       </button>
 
-      <Modal open={confirm} onClose={() => setConfirm(false)} variant="dialog" label="Удалить твои данные?">
+      <Modal open={confirm !== null} onClose={() => setConfirm(null)} variant="dialog" label="Удалить твои данные?">
         <div className="oic" style={{ background: 'var(--er-bg)', color: 'var(--er)' }}><Icon as={ITrash} /></div>
         <h2 className="t2">Удалить твои данные?</h2>
-        <p className="b mu">Сотрём из браузера баллы, ответы анкеты, город и список сравнения. Вернуть их не получится — придётся заполнить заново.</p>
+        <p className="b mu">Сотрём из браузера баллы, ответы анкеты, город и регион, результат теста и список сравнения. Вернуть их не получится — придётся заполнить заново.</p>
+        {confirm === 'failed' ? <p className="hint err" role="alert">Не получилось удалить все данные. Попробуй ещё раз.</p> : null}
         <button type="button" className="btn btn-d w100" onClick={erase}>Удалить</button>
-        <button type="button" className="btn btn-s w100" onClick={() => setConfirm(false)} autoFocus>Отмена</button>
+        <button type="button" className="btn btn-s w100" onClick={() => setConfirm(null)} autoFocus>Отмена</button>
       </Modal>
     </main>
   )

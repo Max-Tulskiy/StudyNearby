@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { compareStore } from '../state/compare'
-import { profileStore } from '../state/profile'
+import { profileStore, type Profile } from '../state/profile'
 import { answered, renderApp } from '../test/render'
 
 afterEach(() => vi.restoreAllMocks())
@@ -30,6 +30,15 @@ describe('navigation', () => {
 })
 
 describe('questionnaire', () => {
+  it('does not restore deleted exams when a score is edited before the storage event', () => {
+    renderApp('/wizard', { status: 'g11', step: 2, exams: [{ subject: 'rus', kind: 'planned', score: 78 }] })
+    const input = screen.getByLabelText('Ожидаю')
+    localStorage.removeItem('postupay.profile')
+    fireEvent.change(input, { target: { value: '79' } })
+    expect(profileStore.get().exams).toEqual([])
+    expect(localStorage.getItem('postupay.profile')).toBeNull()
+  })
+
   it('rejects a score above 100 and accepts 78', async () => {
     renderApp('/wizard', { status: 'g11', step: 2 })
     await userEvent.click(screen.getByRole('button', { name: 'Добавить предмет' }))
@@ -326,15 +335,77 @@ describe('compare', () => {
 })
 
 describe('my data', () => {
+  it.each<[string, Partial<Profile>]>([
+    ['certificate average', { certAvg: 4.6 }],
+    ['region', { regionCode: 'RU-KLU' }],
+    ['aptitude result', { aptitude: { scores: { nature: 0, tech: 3, people: 0, sign: 0, art: 0 }, leaders: ['tech'] } }],
+    ['draft priorities', { priorities: { budgetOnly: true, form: 'any' } }],
+    ['wizard progress', { step: 2 }],
+  ])('can delete a profile containing only %s', (_label, profile) => {
+    renderApp('/more', profile)
+    expect(screen.getByRole('button', { name: 'Удалить мои данные' })).toBeEnabled()
+  })
+
+  it('updates the delete button when a comparison list changes in another tab', () => {
+    renderApp('/more')
+    const button = screen.getByRole('button', { name: 'Удалить мои данные' })
+    expect(button).toBeDisabled()
+    const key = 'postupay.compare'
+    const newValue = JSON.stringify({ v: 1, data: ['kgu-pi'] })
+    localStorage.setItem(key, newValue)
+    fireEvent(window, new StorageEvent('storage', { storageArea: localStorage, key, newValue }))
+    expect(button).toBeEnabled()
+    localStorage.removeItem(key)
+    fireEvent(window, new StorageEvent('storage', { storageArea: localStorage, key }))
+    expect(button).toBeDisabled()
+  })
+
   it('deletes everything after confirmation', async () => {
     renderApp('/more', answered)
     compareStore.set(['kgu-pi'])
+    localStorage.setItem('postupay.theme', 'dark')
+    localStorage.setItem('postupay.regions', '[]')
     await userEvent.click(screen.getByRole('button', { name: 'Удалить мои данные' }))
     await screen.findByText('Удалить твои данные?')
     expect(document.querySelector('dialog[open]')).not.toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Удалить' }))
     await waitFor(() => expect(profileStore.get().answered).toBe(false))
     expect(compareStore.get()).toEqual([])
+    expect(localStorage.getItem('postupay.profile')).toBeNull()
+    expect(localStorage.getItem('postupay.compare')).toBeNull()
+    expect(localStorage.getItem('postupay.theme')).toBe('dark')
+    expect(localStorage.getItem('postupay.regions')).toBe('[]')
+  })
+
+  it('reports a partial failure and lets the student retry', async () => {
+    renderApp('/more', answered)
+    compareStore.set(['kgu-pi'])
+    const removeItem = Storage.prototype.removeItem
+    const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(function (this: Storage, key) {
+      if (key === 'postupay.profile') throw new Error('blocked')
+      removeItem.call(this, key)
+    })
+    const button = screen.getByRole('button', { name: 'Удалить мои данные' })
+    await userEvent.click(button)
+    await userEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Не получилось удалить все данные. Попробуй ещё раз.')
+    expect(localStorage.getItem('postupay.profile')).not.toBeNull()
+    expect(localStorage.getItem('postupay.compare')).toBeNull()
+
+    remove.mockRestore()
+    await userEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+    expect(screen.getByText('Данные удалены из этого браузера')).toBeInTheDocument()
+    expect(button).toBeDisabled()
+  })
+
+  it('lets the student open More and delete data when the API is unreachable', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'))
+    renderApp('/', answered, false)
+    await screen.findByText('Не получилось загрузить')
+    await userEvent.click(screen.getByRole('link', { name: 'Ещё' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Удалить мои данные' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Удалить' }))
+    expect(screen.getByText('Данные удалены из этого браузера')).toBeInTheDocument()
     expect(localStorage.getItem('postupay.profile')).toBeNull()
   })
 
@@ -374,5 +445,16 @@ describe('aptitude test', () => {
     expect(profileStore.get().spheres).toEqual([])
     await userEvent.click(screen.getByRole('button', { name: 'Добавить в интересы' }))
     expect(profileStore.get().spheres.length).toBeGreaterThan(0)
+  })
+
+  it('returns to the first question if the result is deleted in another tab', async () => {
+    renderApp('/test')
+    for (let i = 0; i < 15; i++) await userEvent.click(screen.getByRole('button', { name: 'Оба одинаково' }))
+    await screen.findByText('Похоже, тебе ближе всего')
+    const key = 'postupay.profile'
+    localStorage.removeItem(key)
+    fireEvent(window, new StorageEvent('storage', { storageArea: localStorage, key }))
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
+    expect(localStorage.getItem(key)).toBeNull()
   })
 })
