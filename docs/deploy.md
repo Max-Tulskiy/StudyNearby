@@ -155,9 +155,9 @@ and add it with `make vault ENV=prod`.
 ## Every release
 
 Publish a GitHub Release for a tag such as `v1.2.3`. The **Publish code images** workflow uses
-the tagged commit, pushes `postupay-db`, `postupay-api` and `postupay-web` with that version,
-and scans the published images. It builds for `linux/amd64`. With the repository variable
-`SECURITY_ENFORCE=true`, fixable HIGH or CRITICAL findings fail the run before artifact upload.
+the tagged commit, pushes `postupay-db`, `postupay-api` and `postupay-web` by digest, and scans
+them before publishing the version tags. It builds for `linux/amd64`. With the repository
+variable `SECURITY_ENFORCE=true`, fixable HIGH or CRITICAL findings stop the run before tagging.
 
 Download the `release-manifest` artifact from the successful Actions run. Check its
 `version` and `commit` against the GitHub release and place its `release.json` at

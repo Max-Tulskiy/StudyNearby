@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build, publish and scan the three code images, and write release/release.json with their digests.
+# Build and scan the three code images before tagging them, then write release/release.json.
 # The owner signs it in the same run (`make release VERSION=v1.2.3`) or signs the manifest produced
 # by GitHub Actions (`make sign-release`). Ansible verifies the manifest against the public key.
 #
@@ -47,10 +47,11 @@ mkdir -p "$out"
 # build NAME DOCKER_BUILD_ARGS... -> prints REGISTRY/postupay-NAME@sha256:...
 build() {
   local name="$1"; shift
-  docker buildx build --platform "$PLATFORMS" --push --provenance=false --sbom=false \
+  docker buildx build --builder "$builder" --platform "$PLATFORMS" --provenance=false --sbom=false \
     --label "org.opencontainers.image.version=$VERSION" \
     --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
-    -t "$REGISTRY/postupay-$name:$VERSION" --metadata-file "$out/$name.meta.json" "$@" >&2
+    --output "type=image,name=$REGISTRY/postupay-$name,push=true,push-by-digest=true" \
+    --metadata-file "$out/$name.meta.json" "$@" >&2
   local digest
   digest="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["containerimage.digest"])' \
     "$out/$name.meta.json")"
@@ -63,6 +64,10 @@ if [ -n "$(git status --porcelain)" ] && [ "${REHEARSAL:-}" != 1 ]; then
   echo "the working tree has changes: commit first" >&2
   exit 1
 fi
+
+# The default Docker driver cannot push by digest.
+builder="$(docker buildx create --driver docker-container)"
+trap 'docker buildx rm "$builder" >/dev/null' EXIT
 db="$(build db db)"
 api="$(build api backend)"
 web="$(build web -f frontend/Dockerfile .)"
@@ -71,6 +76,11 @@ web="$(build web -f frontend/Dockerfile .)"
 # One platform is scanned (the first): the packages are the same on each.
 for ref in "$db" "$api" "$web"; do docker pull -q --platform "${PLATFORMS%%,*}" "$ref" >/dev/null; done
 IMAGES="$db $api $web" scripts/security/containers.sh
+
+# Publish the version tags once the scan passes, preserving each manifest's digest.
+for ref in "$db" "$api" "$web"; do
+  docker buildx imagetools create --prefer-index=false -t "${ref%@*}:$VERSION" "$ref"
+done
 
 # The platforms let the deploy refuse a release the server's architecture cannot run.
 python3 - "$out/release.json" "$VERSION" "$(git rev-parse HEAD)" "$PLATFORMS" "$db" "$api" "$web" <<'PY'

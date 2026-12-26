@@ -156,10 +156,10 @@ make monitoring ENV=prod                      # после изменения н
 ## Каждый релиз
 
 Опубликуйте GitHub Release для тега вида `v1.2.3`. Workflow **Publish code images** берёт
-коммит тега, публикует `postupay-db`, `postupay-api` и `postupay-web` с этой версией и
-сканирует опубликованные образы. Сборка идёт для `linux/amd64`. Если переменная репозитория
+коммит тега, загружает `postupay-db`, `postupay-api` и `postupay-web` по дайджестам и сканирует
+их перед публикацией тегов версии. Сборка идёт для `linux/amd64`. Если переменная репозитория
 `SECURITY_ENFORCE=true`, исправимые находки HIGH или CRITICAL останавливают выполнение
-до выгрузки манифеста.
+до публикации тегов.
 
 Скачайте артефакт `release-manifest` из успешного запуска во вкладке Actions. Сверьте
 `version` и `commit` с релизом GitHub и положите файл в `release/release.json`.
