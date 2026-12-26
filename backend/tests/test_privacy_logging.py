@@ -51,6 +51,16 @@ def test_coordinates_do_not_reach_the_access_log(
     assert "54.51392" not in caplog.text
 
 
+def test_nearest_city_trailing_slash_does_not_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
+    client = TestClient(create_app(), follow_redirects=False)
+    response = client.get("/api/cities/nearest/?lat=54.51392&lon=36.23922")
+
+    assert response.status_code == 404
+    assert "location" not in response.headers
+    assert response.json() == {"code": "not_found", "message": "Страница не найдена"}
+
+
 def test_container_starts_without_access_log() -> None:
     dockerfile = (BACKEND / "Dockerfile").read_text(encoding="utf-8")
     command = re.search(r"^CMD \[(.*?)\]", dockerfile, re.MULTILINE | re.DOTALL)

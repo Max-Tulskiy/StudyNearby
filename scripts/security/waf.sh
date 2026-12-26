@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # The WAF and the rate limit in front of the site (deploy/Caddyfile), against the scan stack
 # (stack.sh up), with the WAF switched to On: typical attacks must get 403, the site's own requests
-# must not (Russian search text with quotes, numbers and dashes included), and a burst of
-# nearest-city lookups must get 429 (waf_probe.py). A passed attack, a blocked ordinary request or
-# no 429 is a finding. The WAF goes back to DetectionOnly afterwards.
+# must not (Russian search text with quotes, numbers and dashes included). Nearest-city lookups
+# and variants must share the same rate limit (waf_probe.py). The WAF goes back to DetectionOnly.
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 . "$(dirname "$0")/lib.sh"

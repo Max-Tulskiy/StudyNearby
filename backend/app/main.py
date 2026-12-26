@@ -1,6 +1,8 @@
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
 from app.admissions.api import router as admissions_router
 from app.catalog.api import router as catalog_router
@@ -19,9 +21,24 @@ def create_app() -> FastAPI:
     # and the proxy's address, so it stays off however the server is started (the Dockerfile also
     # passes --no-access-log).
     logging.getLogger("uvicorn.access").disabled = True
-    app = FastAPI(title="Поступай рядом", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    # Slash redirects would copy the query into Location.
+    app = FastAPI(
+        title="Поступай рядом",
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
+        redirect_slashes=False,
+    )
 
     install_error_handlers(app)
+
+    @app.exception_handler(404)
+    async def handle_not_found(_: Request, error: HTTPException) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={"code": "not_found", "message": "Страница не найдена"},
+            headers=error.headers,
+        )
+
     install_metrics(app)
     app.include_router(geography_router)
     app.include_router(meta_router)
