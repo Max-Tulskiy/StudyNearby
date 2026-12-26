@@ -1,6 +1,6 @@
 # The production site: the bundle built with Node, served by Caddy. Built from the repository
 # root (it needs deploy/Caddyfile and deploy/waf):  docker build -f frontend/Dockerfile .
-FROM node:24.24.0-alpine AS build
+FROM node:26.15.1-alpine AS build
 
 WORKDIR /srv
 COPY frontend/package.json frontend/package-lock.json ./

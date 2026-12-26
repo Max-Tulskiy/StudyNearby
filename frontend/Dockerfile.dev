@@ -1,4 +1,4 @@
-FROM node:24-alpine
+FROM node:26-alpine
 
 WORKDIR /srv
 # The named volume mounted on node_modules inherits this ownership.
