@@ -3,7 +3,7 @@
 UV ?= uv
 
 .PHONY: install check check-backend check-frontend e2e up down prod-up prod-data prod-down \
-	restore-db security security-dynamic fuzz release-keys release sign-release vault deploy update update-data \
+	seed-db restore-db security security-dynamic fuzz release-keys release sign-release vault deploy update update-data \
 	rollback monitoring
 
 # Ansible runs from PyPI at a fixed version through uv; nothing is installed globally.
@@ -73,6 +73,10 @@ prod-data:
 
 prod-down:
 	$(PROD_LOCAL) down
+
+# Load the sample into an empty dev database (needs the stack from `make up`).
+seed-db:
+	docker compose exec -T api python -m tests.seed --initialize
 
 # Load the database prepared by Harvester (needs the stack from `make up`):
 #   make restore-db FILE=../Database-raw/postupay-2026-11-07.dump

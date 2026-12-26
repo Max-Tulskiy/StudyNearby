@@ -15,7 +15,8 @@ English · [Русский](development.ru.md)
 
 ## Prerequisites
 
-Docker Desktop, Node.js 24, [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 by itself).
+The dev stack needs Docker with the Compose plugin and Make. Host-side checks also need Node.js 24
+and [uv](https://docs.astral.sh/uv/), which can install Python 3.12.
 On Apple Silicon the database image is built locally because the upstream `postgis/postgis`
 image has no arm64 build.
 
@@ -24,11 +25,12 @@ image has no arm64 build.
 ```bash
 cp .env.example .env      # then change POSTGRES_PASSWORD
 docker compose up --build -d --wait
+make seed-db
 ```
 
 | URL | Service |
 |---|---|
-| http://127.0.0.1:5173 | web application (dev server, hot reload; `/api` is proxied) |
+| http://localhost:5173 | web application (dev server, hot reload; `/api` is proxied) |
 | http://127.0.0.1:8000/api/health | API |
 | http://127.0.0.1:8000/api/docs | API documentation |
 | 127.0.0.1:5432 | database (bound to localhost only) |
@@ -49,9 +51,13 @@ in `frontend/`; set `CHROME_PATH` to a Chrome/Chromium binary if none is install
 
 ## The database
 
-The product only reads the database. Its schema, reference geography, the register of
-institutions and the admission data are prepared by a separate project, **Harvester**
-(`../Harvester`), which hands over a dump. Load it into the database from compose:
+With the dev stack running, `make seed-db` loads `backend/tests/schema.sql`,
+`backend/tests/geography.sql`, and a tiny sample with one institution, one programme and two
+years of admission data. It requires an empty dev database and refuses to load into one with
+an existing schema.
+
+The app reads the database. The full catalogue is prepared by a separate private project,
+**Harvester**. If you have its dump, load it with `make restore-db` in place of `make seed-db`:
 
 ```bash
 make up
