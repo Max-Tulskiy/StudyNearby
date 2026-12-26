@@ -2,6 +2,7 @@
 name = "postupay-backend"
 version = "0.1.0"
 description = "API of the «Поступай рядом» service"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

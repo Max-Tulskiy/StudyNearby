@@ -4,7 +4,7 @@ name: Security
 # fuzzing against the running production stack on main, nightly and before a release. The checks
 # are the scripts in scripts/security/ (`make security` runs the same locally). Findings fail a
 # job only when the repository variable SECURITY_ENFORCE is "true"; a broken tool always fails.
-# The repository is private, so reports are artifacts, not code-scanning alerts.
+# The workflow uploads reports as build artifacts.
 
 on:
   pull_request:

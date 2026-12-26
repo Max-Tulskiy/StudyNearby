@@ -1,67 +1,69 @@
 English · [Русский](README.ru.md)
 
-# «Поступай рядом» (working title)
+# «Поступай рядом»
 
-Web service that helps Russian school students (grades 8-11) choose a university or college, showing institutions near their home first and estimating their chance of admission from previous years' passing scores. There are no accounts: the student's profile and scores stay in the browser, and the server keeps only a 7-day request log without the student's location.
+**[поступай-рядом.рф](https://xn----7sbnsrhecbngmn7o.xn--p1ai/)**
 
-The project follows spec-driven development with [OpenSpec](https://github.com/Fission-AI/OpenSpec).
+A web app for students in grades 8–11 in Russia. It lists nearby universities and colleges, lets students compare programmes, and estimates admission chances using past passing scores. Students can use it without an account. Their profile and scores stay in the browser.
 
-The documentation is in English; each document has a Russian translation next to it (`*.ru.md`).
-When they differ, the English one is the reference.
+## Screenshots
+
+<table>
+  <tr>
+    <th scope="col">Home</th>
+    <th scope="col">Catalogue</th>
+    <th scope="col">Institution</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/home.png" alt="Home page with ways to start looking for a university or college"></td>
+    <td><img src="docs/images/catalog.png" alt="Catalogue of universities and colleges with filters"></td>
+    <td><img src="docs/images/institution.png" alt="Institution page with information about its study programmes"></td>
+  </tr>
+</table>
+
+## Stack
+
+- Frontend uses React, TypeScript and Vite.
+- Backend uses Python, FastAPI, SQLAlchemy and Psycopg.
+- The database is PostgreSQL 16 with PostGIS.
 
 ## Quick start
 
-Needs Docker Desktop, Node.js 24 and [uv](https://docs.astral.sh/uv/).
+You need Docker with the Compose plugin and Make. Copy the environment file and set `POSTGRES_PASSWORD` in `.env` before starting the stack.
 
 ```bash
-cp .env.example .env                       # then change POSTGRES_PASSWORD
-docker compose up --build -d --wait        # db, api, frontend
-make restore-db FILE=../Database-raw/postupay-2026-11-07.dump   # the prepared database
-open http://127.0.0.1:5173
-make install                               # dependencies of backend and frontend
-make check                                 # lint, types, unit tests, build
+cp .env.example .env
+# Set POSTGRES_PASSWORD in .env before continuing.
+docker compose up --build -d --wait
+make seed-db
 ```
 
-More in [docs/development.md](docs/development.md).
+Open [http://localhost:5173](http://localhost:5173). The seed is a tiny sample with one institution, one programme and two years of admission data. The full catalogue is prepared by a separate private project, Harvester. The seed command requires an empty dev database.
 
-The database is prepared by a separate project, **Harvester** (`../Harvester`): schema,
-reference geography, the register of institutions and admission data. This project only reads it.
+See the [development guide](docs/development.md) for checks, optional map setup and loading a dump if you have one.
 
 ## Where things are
 
-| Path | What |
+| Path | Contents |
 |---|---|
-| `openspec/config.yaml` | project context and rules for specs/tasks |
-| `openspec/changes/` | planned changes of the product (the data changes are in Harvester), each with proposal, spec deltas, tasks (and design where needed) |
-| `openspec/specs/` | current specs (filled when changes are archived) |
-| `docs/requirements-brief.md` | requirements brief the specs were derived from |
-| `docs/traceability.md` | which change covers which requirement |
-| `docs/tech-overview-v1.md` | first technical sketch (Kaluga-only, partly outdated) |
+| [frontend/](frontend/) | Web app |
+| [backend/](backend/) | API and sample database fixtures |
+| [db/](db/) | PostgreSQL and PostGIS image |
+| [docs/](docs/) | Development and deployment guides |
+| [docs/roadmap.md](docs/roadmap.md) | Implementation order |
 
-## Implementation order
+### OpenSpec
 
-1. `bootstrap-platform`
-2. `add-devsecops-pipeline` — SAST, SCA, DAST, secret scanning in GitHub Actions; guards everything after it
-3. `add-reference-geography`
-4. `add-registry-import` (in Harvester)
-5. `add-location-detection`
-6. `add-institution-catalog` — first usable product (nationwide catalog, nearest first)
-7. `add-admissions-ingestion` (in Harvester)
-8. `add-review-console` (in Harvester)
-9. `add-data-refresh` (in Harvester)
-10. `add-student-onboarding`
-11. `add-program-recommendation`
-12. `add-admission-chance`
-13. `add-comparison-and-map`
-14. `add-analytics-logging`
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) proposals and tasks live in [openspec/changes/](openspec/changes/). Current specs are in [openspec/specs/](openspec/specs/).
 
-## Working with OpenSpec
+## Data sources and licences
 
-The CLI is run without a global install:
+[The geography fixture](backend/tests/geography.sql) includes modified city data from GeoNames under CC BY 4.0. Attribution is required when sharing it. [GeoNames](https://www.geonames.org/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-```bash
-npx @fission-ai/openspec list            # changes and task progress
-npx @fission-ai/openspec validate --all --strict
-```
+The fixture also includes region and border data from Wikidata under CC0 1.0. [Wikidata](https://www.wikidata.org/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 
-In Claude Code use `/opsx:apply <change>` to implement a change task by task, and `/opsx:archive <change>` when it is done (specs then move to `openspec/specs/`).
+See [Data sources](docs/data-sources.md) for how the data was prepared and where the catalogue data comes from.
+
+## Licence
+
+The code is released under the [MIT License](LICENSE). The datasets have their own terms, listed above.

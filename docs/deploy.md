@@ -27,8 +27,8 @@ make update-data  ─ checks the signature, then over SSH ───────�
   of its content) and the platforms it was built for, and is signed with the release key;
   `data-release.json` likewise with the data key. The playbooks check the signature on the owner's
   computer before touching the server; a changed file is refused. The private keys never leave
-  the owner's computer (`~/.config/postupay/`); the public keys are committed in `deploy/keys/`. No
-  transparency log is used: it would publish the private repository's name.
+  the owner's computer (`~/.config/postupay/`). The playbooks verify signatures directly with the
+  repository's public keys in `deploy/keys/`, so they do not require a transparency log.
 - **A release the server cannot run is refused.** Its platforms must include the server's
   architecture (x86_64 or arm64) before anything changes there.
 - **A code release that does not come up is rolled back.** The update writes the new digests,

@@ -5,7 +5,7 @@
 #   verify_manifest_kind   release | data
 #   verify_manifest_file   the manifest (its bundle is <file>.bundle)
 #   verify_manifest_key    the public key
-# No transparency log: it would publish the private repository's name.
+# Verification uses the repository's public key directly and needs no transparency log.
 - name: Check the signature of {{ verify_manifest_file | basename }}
   ansible.builtin.command:
     argv:

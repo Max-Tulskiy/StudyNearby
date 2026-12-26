@@ -1,67 +1,69 @@
 [English](README.md) · Русский
 
-# «Поступай рядом» (рабочее название)
+# «Поступай рядом»
 
-Веб-сервис помогает российским школьникам 8–11 классов выбрать вуз или колледж: сначала показывает учебные заведения рядом с домом и оценивает шанс поступления по проходным баллам прошлых лет. Регистрации нет: профиль и баллы школьника остаются в браузере, а сервер хранит только журнал запросов за 7 дней, без местоположения школьника.
+**[поступай-рядом.рф](https://xn----7sbnsrhecbngmn7o.xn--p1ai/)**
 
-Проект ведётся по спецификациям с помощью [OpenSpec](https://github.com/Fission-AI/OpenSpec).
+Веб-сервис для школьников 8–11 классов в России. Он показывает ближайшие вузы и колледжи, помогает сравнивать программы и оценивает шансы на поступление по проходным баллам прошлых лет. Регистрация не нужна. Профиль и баллы школьника остаются в браузере.
 
-Документация написана на английском; рядом с каждым документом лежит русский перевод (`*.ru.md`).
-Если они расходятся, верна английская версия.
+## Скриншоты
+
+<table>
+  <tr>
+    <th scope="col">Главная</th>
+    <th scope="col">Каталог</th>
+    <th scope="col">Учебное заведение</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/home.png" alt="Главная страница, с которой можно начать поиск вуза или колледжа"></td>
+    <td><img src="docs/images/catalog.png" alt="Каталог вузов и колледжей с фильтрами"></td>
+    <td><img src="docs/images/institution.png" alt="Страница учебного заведения с информацией о программах обучения"></td>
+  </tr>
+</table>
+
+## Стек
+
+- Фронтенд использует React, TypeScript и Vite.
+- Бэкенд использует Python, FastAPI, SQLAlchemy и Psycopg.
+- База данных — PostgreSQL 16 с PostGIS.
 
 ## Быстрый старт
 
-Нужны Docker Desktop, Node.js 24 и [uv](https://docs.astral.sh/uv/).
+Нужны Docker с плагином Compose и Make. Скопируйте файл окружения и задайте `POSTGRES_PASSWORD` в `.env` перед запуском.
 
 ```bash
-cp .env.example .env                       # затем поменять POSTGRES_PASSWORD
-docker compose up --build -d --wait        # db, api, frontend
-make restore-db FILE=../Database-raw/postupay-2026-11-07.dump   # готовая база
-open http://127.0.0.1:5173
-make install                               # зависимости бэкенда и фронтенда
-make check                                 # линтеры, типы, unit-тесты, сборка
+cp .env.example .env
+# Задайте POSTGRES_PASSWORD в .env перед запуском.
+docker compose up --build -d --wait
+make seed-db
 ```
 
-Подробнее — в [docs/development.ru.md](docs/development.ru.md).
+Откройте [http://localhost:5173](http://localhost:5173). Команда загружает небольшой пример с одним учебным заведением, одной программой и данными приёма за два года. Полный каталог готовит отдельный закрытый проект Harvester. Для загрузки примера нужна пустая локальная база.
 
-Базу готовит отдельный проект **Harvester** (`../Harvester`): схему, справочную географию,
-реестр учебных заведений и данные приёма. Этот проект её только читает.
+Проверки, настройка карты и загрузка готового дампа описаны в [руководстве разработчика](docs/development.ru.md).
 
 ## Что где лежит
 
-| Путь | Что |
+| Путь | Содержимое |
 |---|---|
-| `openspec/config.yaml` | контекст проекта и правила для спецификаций и задач |
-| `openspec/changes/` | запланированные изменения продукта (изменения данных — в Harvester); в каждом предложение, дельты спецификаций, задачи (и дизайн, где нужен) |
-| `openspec/specs/` | действующие спецификации (заполняются при архивации изменений) |
-| `docs/requirements-brief.md` | бриф требований, из которого выведены спецификации ([рус.](docs/requirements-brief.ru.md)) |
-| `docs/traceability.md` | какое изменение покрывает какое требование ([рус.](docs/traceability.ru.md)) |
-| `docs/tech-overview-v1.md` | первый технический набросок (только Калужская область, частично устарел; [рус.](docs/tech-overview-v1.ru.md)) |
+| [frontend/](frontend/) | Веб-приложение |
+| [backend/](backend/) | API и данные для примера |
+| [db/](db/) | Образ PostgreSQL с PostGIS |
+| [docs/](docs/) | Руководства по разработке и развёртыванию |
+| [docs/roadmap.ru.md](docs/roadmap.ru.md) | Порядок реализации |
 
-## Порядок реализации
+### OpenSpec
 
-1. `bootstrap-platform`
-2. `add-devsecops-pipeline` — SAST, SCA, DAST, поиск секретов в GitHub Actions; защищает всё, что идёт после
-3. `add-reference-geography`
-4. `add-registry-import` (в Harvester)
-5. `add-location-detection`
-6. `add-institution-catalog` — первый полезный продукт (каталог по всей России, ближайшие сначала)
-7. `add-admissions-ingestion` (в Harvester)
-8. `add-review-console` (в Harvester)
-9. `add-data-refresh` (в Harvester)
-10. `add-student-onboarding`
-11. `add-program-recommendation`
-12. `add-admission-chance`
-13. `add-comparison-and-map`
-14. `add-analytics-logging`
+Предложения и задачи [OpenSpec](https://github.com/Fission-AI/OpenSpec) хранятся в [openspec/changes/](openspec/changes/). Действующие спецификации находятся в [openspec/specs/](openspec/specs/).
 
-## Работа с OpenSpec
+## Источники данных и лицензии
 
-CLI запускается без глобальной установки:
+[Географический справочник](backend/tests/geography.sql) содержит изменённые данные о городах из GeoNames под лицензией CC BY 4.0. При распространении этих данных нужно указывать авторство. [GeoNames](https://www.geonames.org/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-```bash
-npx @fission-ai/openspec list            # изменения и прогресс задач
-npx @fission-ai/openspec validate --all --strict
-```
+В справочнике также есть данные о регионах и их границах из Wikidata под лицензией CC0 1.0. [Wikidata](https://www.wikidata.org/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 
-В Claude Code команда `/opsx:apply <change>` реализует изменение задача за задачей, а `/opsx:archive <change>` — архивирует готовое (спецификации переходят в `openspec/specs/`).
+Как готовились данные и откуда берутся сведения для каталога, описано в документе [«Источники данных»](docs/data-sources.ru.md).
+
+## Лицензия
+
+Код распространяется под [лицензией MIT](LICENSE). У наборов данных свои условия, указанные выше.
